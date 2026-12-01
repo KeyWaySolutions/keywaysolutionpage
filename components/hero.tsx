@@ -1,82 +1,238 @@
 "use client"
 
-import Hyperspeed from "@/components/ui/Hyperspeed"
-import { KWSLogo } from "@/components/icons/KWSLogo"
-import { ArrowRight } from "lucide-react"
+import { useEffect, useRef } from "react"
+import { KWSLogo3D } from "@/components/ui/KWSLogo3D"
+
+const HORIZON_Y = 500
+// Columnas arquitectónicas simétricas en coordenadas 0..1440
+const GRID_COLS = [120, 320, 520, 720, 920, 1120, 1320]
+// Proyecciones en perspectiva 3D desde el horizonte hacia el borde inferior (y=900)
+const FLOOR_LINES = [
+  { x1: 720, x2: 720 },
+  { x1: 520, x2: 240 },
+  { x1: 920, x2: 1200 },
+  { x1: 320, x2: -220 },
+  { x1: 1120, x2: 1660 },
+  { x1: 120, x2: -680 },
+  { x1: 1320, x2: 2120 },
+]
+// Líneas transversales del suelo en progresión geométrica para profundidad espacial
+const FLOOR_HORIZONTALS = [518, 544, 580, 630, 698, 788, 898]
+// Cruces de registro (+) en las intersecciones de la pared superior
+const CROSS_Y_MAIN = 300
+const CROSS_Y_SUB_TOP = 180
+const CROSS_Y_SUB_MID = 400
+const SUB_CROSS_X = [220, 420, 620, 820, 1020, 1220]
+const RULER_TICKS = Array.from({ length: 25 }, (_, i) => i)
 
 export function Hero() {
+  const sectionRef = useRef<HTMLElement>(null)
+  const mouseRef = useRef({ x: 0, y: 0 })
+  const scrollProgressRef = useRef(0)
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      const w = window.innerWidth || 1
+      const h = window.innerHeight || 1
+      mouseRef.current.x = (e.clientX / w) * 2 - 1
+      mouseRef.current.y = (e.clientY / h) * 2 - 1
+    }
+
+    const handleMouseLeave = () => {
+      mouseRef.current.x = 0
+      mouseRef.current.y = 0
+    }
+
+    const handleScroll = () => {
+      const vh = window.innerHeight || 800
+      const progress = Math.min(Math.max(window.scrollY / (vh * 0.9), 0), 1)
+      scrollProgressRef.current = progress
+    }
+
+    handleScroll()
+    window.addEventListener("mousemove", handleMouseMove, { passive: true })
+    document.addEventListener("mouseleave", handleMouseLeave)
+    window.addEventListener("scroll", handleScroll, { passive: true })
+
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove)
+      document.removeEventListener("mouseleave", handleMouseLeave)
+      window.removeEventListener("scroll", handleScroll)
+    }
+  }, [])
+
   return (
     <section
       id="inicio"
-      className="relative flex min-h-[90vh] sm:min-h-screen w-full items-center justify-center overflow-hidden pt-20"
+      ref={sectionRef}
+      className="sticky top-0 z-10 flex h-[100svh] min-h-[640px] w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#FFFFFF] via-[#FCFDFF] to-[#F4F7FA] pt-16 pb-12 text-slate-900"
     >
-      {/* Hyperspeed Interactive Background */}
-      <div className="absolute inset-0 z-0">
-        <Hyperspeed
-          curve="gentle"
-          curvature={0.85}
-          speed={1.2}
-          boost={2.5}
-          lanes={3}
-          roadWidth={9}
-          medianWidth={2}
-          density={45}
-          trailLength={1.3}
-          lightSize={1.1}
-          poles={24}
-          poleHeight={1.2}
-          dust={140}
-          glow={0.8}
-          reflections={0.6}
-          steer={0.25}
-          tailColors={["#10b981", "#059669", "#34d399", "#14b8a6"]}
-          headColors={["#0284c7", "#0e5ea5", "#3b82f6", "#14b8a6"]}
-          poleColors={["#10b981", "#0e5ea5"]}
-          roadColor="#070b12"
-          roadOpacity={0.15}
-          lineColor="#162032"
-          background="transparent"
-          theme="dark"
-          interactive={true}
-          className="size-full"
-        />
-      </div>
+      {/* Lienzo Arquitectónico: Grilla ortogonal superior + Plano en perspectiva 3D inferior */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+        {/* Halo de iluminación ambiental blanca/celeste súper sutil detrás del logo */}
+        <div className="absolute left-1/2 top-[44%] h-[420px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.95)_0%,rgba(241,245,249,0.45)_52%,transparent_76%)]" />
 
-      {/* Subtle bottom fade transition into the rest of the page */}
-      <div 
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background via-background/60 to-transparent z-10" 
-        aria-hidden="true" 
-      />
+        <svg
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="xMidYMid slice"
+          className="h-full w-full"
+        >
+          <defs>
+            {/* Desvanecimiento suave en los bordes externos para mantener la atmósfera etérea */}
+            <linearGradient id="wallLineGrad" x1="0" y1="0" x2="0" y2="500" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="rgba(15, 23, 42, 0.025)" />
+              <stop offset="55%" stopColor="rgba(15, 23, 42, 0.055)" />
+              <stop offset="100%" stopColor="rgba(15, 23, 42, 0.065)" />
+            </linearGradient>
+            <linearGradient id="floorLineGrad" x1="0" y1="500" x2="0" y2="900" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="rgba(15, 23, 42, 0.045)" />
+              <stop offset="55%" stopColor="rgba(15, 23, 42, 0.065)" />
+              <stop offset="100%" stopColor="rgba(15, 23, 42, 0.025)" />
+            </linearGradient>
+            <linearGradient id="horizonFade" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="rgba(15, 23, 42, 0.01)" />
+              <stop offset="18%" stopColor="rgba(15, 23, 42, 0.06)" />
+              <stop offset="50%" stopColor="rgba(15, 23, 42, 0.08)" />
+              <stop offset="82%" stopColor="rgba(15, 23, 42, 0.06)" />
+              <stop offset="100%" stopColor="rgba(15, 23, 42, 0.01)" />
+            </linearGradient>
+          </defs>
 
-      {/* Centered KWS Vector Logo & Content */}
-      <div className="relative z-20 flex flex-col items-center justify-center px-4 text-center select-none pointer-events-auto">
-        <div className="relative group flex items-center justify-center w-full max-w-[290px] xs:max-w-[340px] sm:max-w-md md:max-w-lg lg:max-w-xl px-2 py-1 overflow-visible">
-          {/* Subtle ambient diffuse glow in KWS colors for contrast against hyperspeed light trails */}
-          <div 
-            aria-hidden="true"
-            className="absolute -inset-8 sm:-inset-12 rounded-full bg-gradient-to-r from-[#0e5ea5]/25 via-[#14b8a6]/20 to-[#21B176]/25 blur-3xl opacity-75 transition-all duration-700 group-hover:opacity-100 group-hover:scale-105 pointer-events-none" 
+          {/* 1. Pared superior: grilla ortogonal ultra fina */}
+          <g stroke="url(#wallLineGrad)" strokeWidth="1">
+            {GRID_COLS.map((x) => (
+              <line key={`v-${x}`} x1={x} y1={0} x2={x} y2={HORIZON_Y} />
+            ))}
+            <line x1={0} y1={100} x2={1440} y2={100} />
+            <line x1={0} y1={CROSS_Y_MAIN} x2={1440} y2={CROSS_Y_MAIN} />
+          </g>
+
+          {/* Línea de horizonte arquitectónica */}
+          <line
+            x1={0}
+            y1={HORIZON_Y}
+            x2={1440}
+            y2={HORIZON_Y}
+            stroke="url(#horizonFade)"
+            strokeWidth="1"
           />
-          
-          {/* Native Vector SVG Logo with transparent background and soft glow */}
-          <KWSLogo 
-            className="w-full h-auto overflow-visible drop-shadow-[0_8px_30px_rgba(0,0,0,0.85)] drop-shadow-[0_0_24px_rgba(33,177,118,0.25)] transition-transform duration-500 hover:scale-[1.02]"
-            aria-label="KeyWay Solutions Logo"
-          />
+
+          {/* 2. Plano inferior en perspectiva 3D */}
+          <g stroke="url(#floorLineGrad)" strokeWidth="1">
+            {FLOOR_LINES.map((line, i) => (
+              <line
+                key={`fl-${i}`}
+                x1={line.x1}
+                y1={HORIZON_Y}
+                x2={line.x2}
+                y2={900}
+              />
+            ))}
+            {FLOOR_HORIZONTALS.map((y) => (
+              <line key={`fh-${y}`} x1={0} y1={y} x2={1440} y2={y} />
+            ))}
+          </g>
+
+          {/* 3. Cruces de registro (+) principales en la intersección superior */}
+          <g stroke="rgba(15, 23, 42, 0.24)" strokeWidth="1.15" strokeLinecap="round">
+            {GRID_COLS.map((x) => (
+              <g key={`cx-${x}`}>
+                <line x1={x - 7} y1={CROSS_Y_MAIN} x2={x + 7} y2={CROSS_Y_MAIN} />
+                <line x1={x} y1={CROSS_Y_MAIN - 7} x2={x} y2={CROSS_Y_MAIN + 7} />
+              </g>
+            ))}
+          </g>
+
+          {/* Cruces de registro (+) secundarias tenues en centros de celdas */}
+          <g stroke="rgba(15, 23, 42, 0.13)" strokeWidth="1" strokeLinecap="round">
+            {SUB_CROSS_X.map((x) => (
+              <g key={`scx-top-${x}`}>
+                <line x1={x - 5} y1={CROSS_Y_SUB_TOP} x2={x + 5} y2={CROSS_Y_SUB_TOP} />
+                <line x1={x} y1={CROSS_Y_SUB_TOP - 5} x2={x} y2={CROSS_Y_SUB_TOP + 5} />
+              </g>
+            ))}
+            {[220, 1220].map((x) => (
+              <g key={`scx-mid-${x}`}>
+                <line x1={x - 5} y1={CROSS_Y_SUB_MID} x2={x + 5} y2={CROSS_Y_SUB_MID} />
+                <line x1={x} y1={CROSS_Y_SUB_MID - 5} x2={x} y2={CROSS_Y_SUB_MID + 5} />
+              </g>
+            ))}
+            {/* Cruces sutiles inferiores izquierda/derecha como en la referencia */}
+            {[120, 1320].map((x) => (
+              <g key={`scx-bot-${x}`}>
+                <line x1={x - 7} y1={788} x2={x + 7} y2={788} />
+                <line x1={x} y1={788 - 7} x2={x} y2={788 + 7} />
+              </g>
+            ))}
+          </g>
+        </svg>
+
+        {/* Sutiles marcas de regla vertical en los laterales izquierdo y derecho */}
+        <div className="hidden sm:flex absolute left-4 md:left-7 top-1/2 -translate-y-1/2 flex-col items-start gap-1.5 opacity-75">
+          {RULER_TICKS.map((tick) => {
+            const isMajor = tick % 5 === 0
+            return (
+              <span
+                key={`rl-${tick}`}
+                className={
+                  isMajor
+                    ? "block h-px w-3.5 bg-slate-900/20"
+                    : "block h-px w-2 bg-slate-900/10"
+                }
+              />
+            )
+          })}
         </div>
 
-        {/* Editorial Sans Slogan with subtle vertical gradient and drop shadow */}
-        <h1 className="mt-4 mb-7 text-xl md:text-2xl font-normal tracking-tight bg-gradient-to-b from-white via-zinc-100 to-zinc-400 bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
-          El camino a tu solución
+        <div className="hidden sm:flex absolute right-4 md:right-7 top-1/2 -translate-y-1/2 flex-col items-end gap-1.5 opacity-75">
+          {RULER_TICKS.map((tick) => {
+            const isMajor = tick % 5 === 0
+            return (
+              <span
+                key={`rr-${tick}`}
+                className={
+                  isMajor
+                    ? "block h-px w-3.5 bg-slate-900/20"
+                    : "block h-px w-2 bg-slate-900/10"
+                }
+              />
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Contenido Principal Centrado del Hero */}
+      <div className="relative z-20 mx-auto flex w-full max-w-5xl flex-col items-center justify-center px-5 text-center">
+        {/* Protagonista Central: Logo "KWS" Escultórico 3D */}
+        <KWSLogo3D mouseRef={mouseRef} scrollProgressRef={scrollProgressRef} />
+
+        {/* Tipografía Mínima: Eslogan único en una sola línea */}
+        <h1 className="relative z-30 -mt-1 sm:-mt-3 text-2xl md:text-3xl font-medium tracking-tight text-[#0B2545]">
+          El camino a tu solución.
         </h1>
 
-        {/* Cursor-inspired Single Protagonist CTA */}
-        <div className="flex items-center justify-center">
+        {/* Único Botón CTA estilo píldora con micro-punto luminoso esmeralda */}
+        <div className="relative z-30 mt-6 sm:mt-7 flex items-center justify-center">
           <a
             href="#contacto"
-            className="group inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#00b074] hover:bg-[#00c882] px-6 py-2.5 text-sm font-medium text-zinc-950 shadow-[0_0_24px_rgba(0,176,116,0.3)] transition-all duration-200 hover:brightness-105 active:scale-[0.98]"
+            className="group relative inline-flex items-center justify-center gap-2 rounded-full bg-[#0B2545] px-7 py-3 text-sm font-medium text-white shadow-[0_14px_30px_-8px_rgba(11,37,69,0.48),0_4px_12px_rgba(0,56,101,0.22)] transition-all duration-200 hover:bg-[#003865] hover:shadow-[0_18px_36px_-8px_rgba(0,56,101,0.52),0_0_18px_rgba(0,176,116,0.18)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
           >
             <span>Agendar Consulta</span>
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+            <span
+              aria-hidden="true"
+              className="transition-transform duration-200 group-hover:translate-x-0.5"
+            >
+              →
+            </span>
+
+            {/* Micro-punto luminoso verde esmeralda (#00B074) en el borde superior derecho */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-0.5 right-1.5 flex size-2.5 items-center justify-center"
+            >
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#00B074]/60" />
+              <span className="relative inline-flex size-2 rounded-full bg-[#00B074] shadow-[0_0_10px_#00B074,0_0_4px_#6ee7b7]" />
+            </span>
           </a>
         </div>
       </div>

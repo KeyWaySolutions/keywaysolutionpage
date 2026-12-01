@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { Menu, X } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { KeyholeIcon } from "@/components/icons/KeyholeIcon"
 
 const links = [
   { label: "Servicios", href: "#servicios" },
@@ -12,73 +13,173 @@ const links = [
 
 export function Navbar() {
   const [open, setOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
+  const [pastHero, setPastHero] = useState(false)
+  const [darkSurface, setDarkSurface] = useState(false)
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY >= 400)
+    const updateNavState = () => {
+      const darkSectionsEl = document.getElementById("dark-content-surface")
+      const vh = window.innerHeight || 800
+
+      if (darkSectionsEl) {
+        const rect = darkSectionsEl.getBoundingClientRect()
+        // El CTA aparece cuando el usuario sale del Hero hacia #servicios
+        setPastHero(rect.top <= vh * 0.45)
+        // El tema del navbar cambia justo cuando la superficie oscura alcanza la barra superior
+        setDarkSurface(rect.top <= 56)
+      } else {
+        setPastHero(window.scrollY > vh * 0.55)
+        setDarkSurface(window.scrollY > vh - 72)
+      }
     }
 
-    handleScroll()
-    window.addEventListener("scroll", handleScroll, { passive: true })
-    return () => window.removeEventListener("scroll", handleScroll)
+    updateNavState()
+    window.addEventListener("scroll", updateNavState, { passive: true })
+    window.addEventListener("resize", updateNavState, { passive: true })
+    return () => {
+      window.removeEventListener("scroll", updateNavState)
+      window.removeEventListener("resize", updateNavState)
+    }
   }, [])
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-border/80 bg-background/80 backdrop-blur-xl">
-      <nav className="relative mx-auto flex h-14 max-w-[1300px] items-center justify-between px-6">
-        <a href="#inicio" className="flex items-center gap-3">
-          <span className="text-base sm:text-lg font-medium tracking-tight">
-            KeyWay{" "}
-            <span className="bg-gradient-to-r from-[#3b82f6] via-[#14b8a6] to-[#10b981] bg-clip-text text-transparent">
-              Solutions
-            </span>
-          </span>
-        </a>
+    <header
+      className={cn(
+        "fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl transition-all duration-300",
+        darkSurface
+          ? "border-white/10 bg-[#070b14]/80 shadow-[0_4px_24px_rgba(0,0,0,0.28)]"
+          : "border-slate-200/75 bg-white/80 shadow-[0_1px_12px_rgba(15,23,42,0.03)]"
+      )}
+    >
+      <nav
+        aria-label="Navegación principal"
+        className="mx-auto grid h-16 max-w-[1360px] grid-cols-3 items-center px-5 sm:px-8"
+      >
+        {/* Izquierda: Únicamente el ícono geométrico de la cerradura */}
+        <div className="flex items-center justify-start">
+          <a
+            href="#top"
+            aria-label="KeyWay Solutions — Volver al inicio"
+            className="group inline-flex items-center justify-center rounded-md p-1.5 transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074]"
+          >
+            <KeyholeIcon className="h-7 w-auto transition-all duration-300 group-hover:drop-shadow-[0_0_8px_rgba(0,176,116,0.35)]" />
+          </a>
+        </div>
 
-        {/* Mathematically centered navigation links aligned with screen & hero axis */}
-        <div className="absolute left-1/2 -translate-x-1/2 hidden items-center gap-8 md:flex">
+        {/* Centro: 3 enlaces centrados matemáticamente respecto a la pantalla */}
+        <div className="hidden items-center justify-center gap-8 md:flex">
           {links.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="text-sm font-normal text-muted-foreground transition-colors hover:text-foreground"
+              className={cn(
+                "text-sm font-medium tracking-[-0.01em] transition-colors duration-200",
+                darkSurface
+                  ? "text-slate-300 hover:text-white"
+                  : "text-slate-700 hover:text-[#003865]"
+              )}
             >
               {link.label}
             </a>
           ))}
         </div>
 
-        <a
-          href="#contacto"
-          tabIndex={scrolled ? 0 : -1}
-          aria-hidden={!scrolled}
-          className={cn(
-            "hidden md:inline-flex items-center justify-center rounded-[4px] bg-[#00b074] hover:bg-[#00c882] px-3.5 py-1.5 text-xs font-medium text-zinc-950 shadow-[0_0_20px_rgba(0,176,116,0.3)] transition-all duration-300",
-            scrolled
-              ? "opacity-100 pointer-events-auto translate-y-0"
-              : "opacity-0 pointer-events-none translate-y-1"
-          )}
-        >
-          Contacto
-        </a>
+        {/* Espacio central vacío en móvil para mantener grid de 3 columnas */}
+        <div className="md:hidden" />
 
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          className="inline-flex size-8 items-center justify-center rounded-[4px] border border-border/80 text-foreground md:hidden"
-          aria-label={open ? "Cerrar menú" : "Abrir menú"}
-          aria-expanded={open}
-        >
-          {open ? <X className="size-4" /> : <Menu className="size-4" />}
-        </button>
+        {/* Derecha: Indicador • 01 en el Hero -> Agendar Consulta → al hacer scroll */}
+        <div className="flex items-center justify-end gap-3">
+          {/* Contenedor animado desktop */}
+          <div className="relative hidden h-9 items-center justify-end md:flex">
+            {/* Estado inicial en Hero: punto verde esmeralda pulsante + 01 */}
+            <div
+              aria-hidden={pastHero}
+              className={cn(
+                "flex items-center gap-2.5 transition-all duration-300 ease-out",
+                pastHero
+                  ? "pointer-events-none -translate-y-1.5 scale-95 opacity-0"
+                  : "translate-y-0 scale-100 opacity-100"
+              )}
+            >
+              <span className="relative flex size-2.5 items-center justify-center">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#00B074]/45" />
+                <span className="relative inline-flex size-2 rounded-full bg-[#00B074] shadow-[0_0_8px_rgba(0,176,116,0.65)]" />
+              </span>
+              <span
+                className={cn(
+                  "font-mono text-xs tracking-wider transition-colors duration-300",
+                  darkSurface ? "text-slate-400" : "text-slate-500"
+                )}
+              >
+                01
+              </span>
+            </div>
+
+            {/* Estado scrolled: botón compacto Agendar Consulta → */}
+            <a
+              href="#contacto"
+              tabIndex={pastHero ? 0 : -1}
+              aria-hidden={!pastHero}
+              className={cn(
+                "absolute right-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-medium transition-all duration-300 ease-out",
+                darkSurface
+                  ? "bg-[#00B074] text-slate-950 shadow-[0_0_20px_rgba(0,176,116,0.3)] hover:bg-[#00c482]"
+                  : "bg-[#0B2545] text-white shadow-[0_6px_18px_rgba(11,37,69,0.22)] hover:bg-[#003865]",
+                pastHero
+                  ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
+                  : "pointer-events-none translate-y-1.5 scale-95 opacity-0"
+              )}
+            >
+              <span>Agendar Consulta</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+
+          {/* Indicador compacto + botón menú en móvil */}
+          <div className="flex items-center gap-3 md:hidden">
+            {!pastHero && (
+              <div className="flex items-center gap-1.5">
+                <span className="relative flex size-2 items-center justify-center">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#00B074]/45" />
+                  <span className="relative inline-flex size-1.5 rounded-full bg-[#00B074]" />
+                </span>
+                <span
+                  className={cn(
+                    "font-mono text-[11px]",
+                    darkSurface ? "text-slate-400" : "text-slate-500"
+                  )}
+                >
+                  01
+                </span>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              className={cn(
+                "inline-flex size-9 items-center justify-center rounded-md border transition-colors",
+                darkSurface
+                  ? "border-white/15 bg-white/5 text-white hover:bg-white/10"
+                  : "border-slate-200 bg-white/80 text-slate-700 hover:bg-slate-100"
+              )}
+              aria-label={open ? "Cerrar menú" : "Abrir menú"}
+              aria-expanded={open}
+            >
+              {open ? <X className="size-4" /> : <Menu className="size-4" />}
+            </button>
+          </div>
+        </div>
       </nav>
 
+      {/* Menú móvil adaptativo */}
       <div
         className={cn(
-          "overflow-hidden border-t border-border/80 bg-background/95 md:hidden",
-          open ? "max-h-72" : "max-h-0",
-          "transition-[max-height] duration-300 ease-in-out",
+          "overflow-hidden border-t transition-[max-height,background-color,border-color] duration-300 ease-in-out md:hidden",
+          darkSurface
+            ? "border-white/10 bg-[#070b14]/95"
+            : "border-slate-200/80 bg-white/95",
+          open ? "max-h-72" : "max-h-0"
         )}
       >
         <div className="flex flex-col gap-1 px-6 py-4">
@@ -87,7 +188,12 @@ export function Navbar() {
               key={link.href}
               href={link.href}
               onClick={() => setOpen(false)}
-              className="rounded-[4px] px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className={cn(
+                "rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
+                darkSurface
+                  ? "text-slate-300 hover:bg-white/5 hover:text-white"
+                  : "text-slate-700 hover:bg-slate-100 hover:text-[#003865]"
+              )}
             >
               {link.label}
             </a>
@@ -95,9 +201,15 @@ export function Navbar() {
           <a
             href="#contacto"
             onClick={() => setOpen(false)}
-            className="mt-2 rounded-[4px] bg-[#00b074] hover:bg-[#00c882] px-3.5 py-2 text-center text-xs font-medium text-zinc-950 transition-colors"
+            className={cn(
+              "mt-2 inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-center text-xs font-medium transition-colors",
+              darkSurface
+                ? "bg-[#00B074] text-slate-950 hover:bg-[#00c482]"
+                : "bg-[#0B2545] text-white hover:bg-[#003865]"
+            )}
           >
-            Contacto
+            <span>Agendar Consulta</span>
+            <span aria-hidden="true">→</span>
           </a>
         </div>
       </div>
