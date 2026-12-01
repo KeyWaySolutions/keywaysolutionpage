@@ -207,7 +207,7 @@ export function Hero() {
         <KWSLogo3D mouseRef={mouseRef} scrollProgressRef={scrollProgressRef} />
 
         {/* Tipografía Mínima: Eslogan único en una sola línea (z-40 siempre 100% nítido por encima de la luz) */}
-        <h1 className="relative z-40 -mt-3 sm:-mt-4 text-2xl md:text-3xl font-medium tracking-tight text-[#0B2545]">
+        <h1 className="relative z-40 -mt-3 sm:-mt-6 text-2xl md:text-3xl font-medium tracking-tight text-[#0B2545]">
           El camino a tu solución.
         </h1>
 
