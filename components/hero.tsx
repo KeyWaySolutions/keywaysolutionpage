@@ -206,13 +206,13 @@ export function Hero() {
         {/* Protagonista Central: Logo "KWS" Escultórico 3D */}
         <KWSLogo3D mouseRef={mouseRef} scrollProgressRef={scrollProgressRef} />
 
-        {/* Tipografía Mínima: Eslogan único en una sola línea (cercano al logo sin aire muerto) */}
-        <h1 className="relative z-30 -mt-5 sm:-mt-6 text-2xl md:text-3xl font-medium tracking-tight text-[#0B2545]">
+        {/* Tipografía Mínima: Eslogan único en una sola línea (z-40 siempre 100% nítido por encima de la luz) */}
+        <h1 className="relative z-40 -mt-3 sm:-mt-4 text-2xl md:text-3xl font-medium tracking-tight text-[#0B2545]">
           El camino a tu solución.
         </h1>
 
         {/* Único Botón CTA estilo píldora con micro-punto luminoso esmeralda */}
-        <div className="relative z-30 mt-5 sm:mt-6 flex items-center justify-center">
+        <div className="relative z-40 mt-5 sm:mt-6 flex items-center justify-center">
           <a
             href="#contacto"
             className="group relative inline-flex items-center justify-center gap-2 rounded-full bg-[#0B2545] px-7 py-3 text-sm font-medium text-white shadow-[0_14px_30px_-8px_rgba(11,37,69,0.48),0_4px_12px_rgba(0,56,101,0.22)] transition-all duration-200 hover:bg-[#003865] hover:shadow-[0_18px_36px_-8px_rgba(0,56,101,0.52),0_0_18px_rgba(0,176,116,0.18)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
