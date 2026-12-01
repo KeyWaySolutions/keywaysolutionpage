@@ -1,7 +1,14 @@
 "use client"
 
-import { useEffect, useRef } from "react"
-import { KWSLogo3D } from "@/components/ui/KWSLogo3D"
+import { useEffect, useRef, useState } from "react"
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion"
 
 const HORIZON_Y = 500
 // Columnas arquitectónicas simétricas en coordenadas 0..1440
@@ -27,48 +34,70 @@ const RULER_TICKS = Array.from({ length: 25 }, (_, i) => i)
 
 export function Hero() {
   const sectionRef = useRef<HTMLElement>(null)
-  const mouseRef = useRef({ x: 0, y: 0 })
-  const scrollProgressRef = useRef(0)
+  const prefersReducedMotion = useReducedMotion()
+  const [scrollRange, setScrollRange] = useState(720)
+
+  // Posición normalizada del cursor [-1, 1] con springs suaves para tilt 3D y sombra reactiva
+  const mouseX = useMotionValue(0)
+  const mouseY = useMotionValue(0)
+
+  const springConfig = { stiffness: 120, damping: 20, mass: 0.6 }
+  const smoothX = useSpring(mouseX, springConfig)
+  const smoothY = useSpring(mouseY, springConfig)
+
+  const rotateY = useTransform(smoothX, [-1, 1], [-8, 8])
+  const rotateX = useTransform(smoothY, [-1, 1], [6, -6])
+  const shadowOffsetX = useTransform(smoothX, [-1, 1], [16, -16])
+  const beamOffsetX = useTransform(smoothX, [-1, 1], [-10, 10])
+
+  // Expansión y desvanecimiento suaves al hacer scroll hacia #servicios
+  const { scrollY } = useScroll()
+  const scrollScale = useTransform(
+    scrollY,
+    [0, scrollRange],
+    prefersReducedMotion ? [1, 1] : [1, 1.15]
+  )
+  const scrollOpacity = useTransform(
+    scrollY,
+    [0, scrollRange * 0.92],
+    prefersReducedMotion ? [1, 1] : [1, 0.15]
+  )
 
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      const w = window.innerWidth || 1
-      const h = window.innerHeight || 1
-      mouseRef.current.x = (e.clientX / w) * 2 - 1
-      mouseRef.current.y = (e.clientY / h) * 2 - 1
+    const updateRange = () => {
+      setScrollRange(Math.max(window.innerHeight * 0.85, 560))
     }
-
-    const handleMouseLeave = () => {
-      mouseRef.current.x = 0
-      mouseRef.current.y = 0
-    }
-
-    const handleScroll = () => {
-      const vh = window.innerHeight || 800
-      const progress = Math.min(Math.max(window.scrollY / (vh * 0.9), 0), 1)
-      scrollProgressRef.current = progress
-    }
-
-    handleScroll()
-    window.addEventListener("mousemove", handleMouseMove, { passive: true })
-    document.addEventListener("mouseleave", handleMouseLeave)
-    window.addEventListener("scroll", handleScroll, { passive: true })
-
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove)
-      document.removeEventListener("mouseleave", handleMouseLeave)
-      window.removeEventListener("scroll", handleScroll)
-    }
+    updateRange()
+    window.addEventListener("resize", updateRange, { passive: true })
+    return () => window.removeEventListener("resize", updateRange)
   }, [])
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    if (prefersReducedMotion) return
+    const rect = sectionRef.current?.getBoundingClientRect()
+    if (!rect || rect.width === 0 || rect.height === 0) return
+
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1
+    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1
+    mouseX.set(Math.max(-1, Math.min(1, nx)))
+    mouseY.set(Math.max(-1, Math.min(1, ny)))
+  }
+
+  const handleMouseLeave = () => {
+    mouseX.set(0)
+    mouseY.set(0)
+  }
 
   return (
     <section
       id="inicio"
       ref={sectionRef}
-      className="sticky top-0 z-10 flex h-[100svh] min-h-[640px] w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#FFFFFF] via-[#FCFDFF] to-[#F4F7FA] pt-16 pb-12 text-slate-900"
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      className="sticky top-0 z-10 flex h-[100svh] min-h-[640px] w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#FFFFFF] via-[#FCFDFF] to-[#F4F7FA] pt-14 pb-10 text-slate-900"
     >
       {/* Lienzo Arquitectónico: Grilla ortogonal superior + Plano en perspectiva 3D inferior */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         {/* Halo de iluminación ambiental blanca/celeste súper sutil detrás del logo */}
         <div className="absolute left-1/2 top-[44%] h-[420px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.95)_0%,rgba(241,245,249,0.45)_52%,transparent_76%)]" />
 
@@ -78,7 +107,6 @@ export function Hero() {
           className="h-full w-full"
         >
           <defs>
-            {/* Desvanecimiento suave en los bordes externos para mantener la atmósfera etérea */}
             <linearGradient id="wallLineGrad" x1="0" y1="0" x2="0" y2="500" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stopColor="rgba(15, 23, 42, 0.025)" />
               <stop offset="55%" stopColor="rgba(15, 23, 42, 0.055)" />
@@ -157,7 +185,6 @@ export function Hero() {
                 <line x1={x} y1={CROSS_Y_SUB_MID - 5} x2={x} y2={CROSS_Y_SUB_MID + 5} />
               </g>
             ))}
-            {/* Cruces sutiles inferiores izquierda/derecha como en la referencia */}
             {[120, 1320].map((x) => (
               <g key={`scx-bot-${x}`}>
                 <line x1={x - 7} y1={788} x2={x + 7} y2={788} />
@@ -201,13 +228,99 @@ export function Hero() {
         </div>
       </div>
 
-      {/* Contenido Principal Centrado del Hero */}
-      <div className="relative z-20 mx-auto flex w-full max-w-5xl flex-col items-center justify-center px-5 text-center">
-        {/* Protagonista Central: Logo "KWS" Escultórico 3D */}
-        <KWSLogo3D mouseRef={mouseRef} scrollProgressRef={scrollProgressRef} />
+      {/* Contenido Principal Centrado del Hero (sin z-index propio para que mix-blend-multiply funda directamente sobre la grilla) */}
+      <div className="relative mx-auto flex w-full max-w-5xl flex-col items-center justify-center px-4 text-center">
+        {/* Bloque del Protagonista: Logo Cristal Pre-renderizado + Pulso en Cerradura + Sombra Reactiva */}
+        <div className="relative flex w-full flex-col items-center justify-center">
+          {/* Pulso de luz volumétrico CSS detrás del centro inferior de la W (sincronizado con levitación) */}
+          <motion.div
+            aria-hidden="true"
+            style={{ x: prefersReducedMotion ? 0 : beamOffsetX }}
+            animate={
+              prefersReducedMotion
+                ? undefined
+                : {
+                    opacity: [0.25, 0.4, 0.25],
+                    scale: [0.96, 1.05, 0.96],
+                  }
+            }
+            transition={{
+              duration: 5.5,
+              ease: "easeInOut",
+              repeat: Infinity,
+            }}
+            className="pointer-events-none absolute left-1/2 top-[53%] h-[150px] w-[220px] sm:h-[210px] sm:w-[300px] -translate-x-1/2 -translate-y-1/4 rounded-full bg-[radial-gradient(ellipse_55%_75%_at_50%_22%,rgba(0,176,116,0.42)_0%,rgba(45,212,191,0.22)_42%,rgba(0,176,116,0.06)_72%,transparent_100%)] blur-[22px] will-change-transform"
+          />
+
+          {/* Sombra ambiental elíptica sutil debajo del cristal que acompaña cursor y levitación */}
+          <motion.div
+            aria-hidden="true"
+            style={{
+              x: prefersReducedMotion ? 0 : shadowOffsetX,
+              opacity: scrollOpacity,
+            }}
+            animate={
+              prefersReducedMotion
+                ? undefined
+                : {
+                    scaleX: [1, 0.93, 1],
+                    scaleY: [1, 0.88, 1],
+                  }
+            }
+            transition={{
+              duration: 5.5,
+              ease: "easeInOut",
+              repeat: Infinity,
+            }}
+            className="pointer-events-none absolute bottom-[16%] sm:bottom-[15%] left-1/2 h-7 sm:h-9 w-[66vw] max-w-[540px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(11,37,69,0.22)_0%,rgba(0,56,101,0.1)_48%,transparent_80%)] blur-[16px] will-change-transform"
+          />
+
+          {/* Contenedor interactivo con mix-blend-multiply a nivel superior para fundirse 100% con la grilla blanca */}
+          <motion.div
+            style={{
+              perspective: 1200,
+              scale: scrollScale,
+              opacity: scrollOpacity,
+            }}
+            className="relative w-[88vw] max-w-[780px] select-none pointer-events-none mix-blend-multiply will-change-transform"
+          >
+            {/* Levitación continua + Tilt 3D suave siguiendo el puntero */}
+            <motion.div
+              animate={prefersReducedMotion ? undefined : { y: [0, -8, 0] }}
+              transition={{
+                duration: 5.5,
+                ease: "easeInOut",
+                repeat: Infinity,
+              }}
+              style={{
+                rotateX: prefersReducedMotion ? 0 : rotateX,
+                rotateY: prefersReducedMotion ? 0 : rotateY,
+                transformStyle: "preserve-3d",
+              }}
+              className="w-full will-change-transform"
+            >
+              {/* Recorte leve de bordes externos + máscara radial suave para cero bordes rectangulares */}
+              <div
+                className="overflow-hidden [mask-image:radial-gradient(ellipse_78%_75%_at_50%_46%,black_62%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_78%_75%_at_50%_46%,black_62%,transparent_100%)]"
+                style={{ clipPath: "inset(4% 4% 6% 4%)" }}
+              >
+                <img
+                  src="/images/kws-crystal.png"
+                  alt="KeyWay Solutions"
+                  width={1024}
+                  height={576}
+                  draggable={false}
+                  loading="eager"
+                  decoding="async"
+                  className="block h-auto w-full scale-[1.06] mix-blend-multiply select-none pointer-events-none"
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        </div>
 
         {/* Tipografía Mínima: Eslogan único en una sola línea (z-40 siempre 100% nítido por encima de la luz) */}
-        <h1 className="relative z-40 -mt-3 sm:-mt-6 text-2xl md:text-3xl font-medium tracking-tight text-[#0B2545]">
+        <h1 className="relative z-40 -mt-7 sm:-mt-12 md:-mt-14 text-2xl md:text-3xl font-medium tracking-tight text-[#0B2545]">
           El camino a tu solución.
         </h1>
 
