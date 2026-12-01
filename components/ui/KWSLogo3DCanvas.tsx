@@ -1,0 +1,397 @@
+"use client"
+
+import { useEffect, useMemo, useRef } from "react"
+import * as THREE from "three"
+import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js"
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
+import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import {
+  ContactShadows,
+  Environment,
+  Lightformer,
+  MeshTransmissionMaterial,
+} from "@react-three/drei"
+import type { MotionValue } from "framer-motion"
+import { KWS_LOGO_PATH } from "@/components/icons/KWSLogo"
+
+export interface KWSLogo3DCanvasProps {
+  mouseRef: React.MutableRefObject<{ x: number; y: number }>
+  scrollProgress: MotionValue<number>
+  reducedMotion: boolean
+  isVisible: boolean
+}
+
+const SVG_WIDTH = 635
+const SVG_HEIGHT = 204
+const WORLD_WIDTH = 6.2
+const WORLD_SCALE = WORLD_WIDTH / SVG_WIDTH
+const BASE_LOGO_Y = 0.32
+
+function flipGeometryYAndFixWinding(geo: THREE.BufferGeometry) {
+  const pos = geo.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    pos.setY(i, -pos.getY(i))
+  }
+  pos.needsUpdate = true
+
+  if (geo.index) {
+    const idx = geo.index.array as Uint16Array | Uint32Array
+    for (let i = 0; i < idx.length; i += 3) {
+      const tmp = idx[i + 1]
+      idx[i + 1] = idx[i + 2]
+      idx[i + 2] = tmp
+    }
+    geo.index.needsUpdate = true
+  } else {
+    const attrs = Object.values(geo.attributes)
+    for (const attr of attrs) {
+      const itemSize = attr.itemSize
+      const arr = attr.array as Float32Array
+      for (let i = 0; i < pos.count; i += 3) {
+        const b = (i + 1) * itemSize
+        const c = (i + 2) * itemSize
+        for (let k = 0; k < itemSize; k++) {
+          const tmp = arr[b + k]
+          arr[b + k] = arr[c + k]
+          arr[c + k] = tmp
+        }
+      }
+      attr.needsUpdate = true
+    }
+  }
+
+  geo.computeVertexNormals()
+}
+
+function createVibrantGlassGradientTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas")
+  canvas.width = 512
+  canvas.height = 128
+  const ctx = canvas.getContext("2d")!
+
+  // Degradado horizontal vibrante:
+  // Izquierda (K): Azul zafiro intenso (#0A3D7A / #004B87)
+  // Centro (W): Teal / turquesa profundo (#008280)
+  // Derecha (S): Verde esmeralda brillante (#00C282 / #00B074)
+  const horizontal = ctx.createLinearGradient(0, 0, canvas.width, 0)
+  horizontal.addColorStop(0.0, "#0A3D7A")
+  horizontal.addColorStop(0.24, "#004B87")
+  horizontal.addColorStop(0.5, "#008280")
+  horizontal.addColorStop(0.78, "#00B074")
+  horizontal.addColorStop(1.0, "#00C282")
+  ctx.fillStyle = horizontal
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.needsUpdate = true
+  return texture
+}
+
+function buildExtrudedKWSGeometry(): THREE.BufferGeometry {
+  const svgMarkup = `<svg viewBox="0 0 ${SVG_WIDTH} ${SVG_HEIGHT}" xmlns="http://www.w3.org/2000/svg"><path d="${KWS_LOGO_PATH}" fill-rule="evenodd" /></svg>`
+  const loader = new SVGLoader()
+  const svgData = loader.parse(svgMarkup)
+
+  // Dimensiones físicas exactas en unidades de mundo:
+  // depth: 0.55, bevelThickness: 0.08, bevelSize: 0.045, bevelSegments: 8, curveSegments: 24
+  const extrudeDepthSvg = 0.55 / WORLD_SCALE
+  const bevelThicknessSvg = 0.08 / WORLD_SCALE
+  const bevelSizeSvg = 0.045 / WORLD_SCALE
+
+  const partGeometries: THREE.BufferGeometry[] = []
+
+  svgData.paths.forEach((path) => {
+    const shapes = SVGLoader.createShapes(path)
+    shapes.forEach((shape) => {
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: extrudeDepthSvg,
+        bevelEnabled: true,
+        bevelThickness: bevelThicknessSvg,
+        bevelSize: bevelSizeSvg,
+        bevelOffset: 0,
+        bevelSegments: 8,
+        curveSegments: 24,
+      })
+
+      flipGeometryYAndFixWinding(geo)
+      geo.scale(WORLD_SCALE, WORLD_SCALE, WORLD_SCALE)
+
+      // Garantizar formato no-indexado uniforme antes de fusionar
+      const nonIndexed = geo.index ? geo.toNonIndexed() : geo
+      if (nonIndexed !== geo) geo.dispose()
+      partGeometries.push(nonIndexed)
+    })
+  })
+
+  const merged = mergeGeometries(partGeometries, false)
+  partGeometries.forEach((g) => g.dispose())
+
+  if (!merged) {
+    return new THREE.BoxGeometry(1, 1, 0.55)
+  }
+
+  // Centrar la geometría completa manteniendo intactas las proporciones K, W (con cerradura) y S
+  merged.center()
+  merged.computeBoundingBox()
+
+  // CRÍTICO: Normalizar UVs de todos los vértices de 0 a 1 en X y en Y usando el bounding box real
+  const bbox = merged.boundingBox!
+  const sizeX = Math.max(bbox.max.x - bbox.min.x, 0.0001)
+  const sizeY = Math.max(bbox.max.y - bbox.min.y, 0.0001)
+  const pos = merged.attributes.position
+  const uvs = new Float32Array(pos.count * 2)
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i)
+    const y = pos.getY(i)
+    uvs[i * 2] = (x - bbox.min.x) / sizeX
+    uvs[i * 2 + 1] = (y - bbox.min.y) / sizeY
+  }
+
+  merged.setAttribute("uv", new THREE.BufferAttribute(uvs, 2))
+  merged.computeVertexNormals()
+  return merged
+}
+
+interface KWSGlassRigProps {
+  mouseRef: React.MutableRefObject<{ x: number; y: number }>
+  scrollProgress: MotionValue<number>
+  reducedMotion: boolean
+}
+
+function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigProps) {
+  const { camera, size } = useThree()
+  const groupRef = useRef<THREE.Group>(null)
+  const shadowGroupRef = useRef<THREE.Group>(null)
+  const keyholeLightRef = useRef<THREE.PointLight>(null)
+  const baseCameraZRef = useRef(13.5)
+
+  const whiteBg = useMemo(() => new THREE.Color("#ffffff"), [])
+  const geometry = useMemo(() => buildExtrudedKWSGeometry(), [])
+  const gradientTexture = useMemo(() => createVibrantGlassGradientTexture(), [])
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose()
+      gradientTexture.dispose()
+    }
+  }, [geometry, gradientTexture])
+
+  // Calcular distancia base de cámara según aspecto del viewport para encuadre limpio en mobile y desktop
+  useEffect(() => {
+    const cam = camera as THREE.PerspectiveCamera
+    const aspect = Math.max(size.width / Math.max(size.height, 1), 0.35)
+    const fovRad = THREE.MathUtils.degToRad(cam.fov)
+    const desiredCoverage = size.width < 640 ? 0.86 : size.width < 1024 ? 0.7 : 0.54
+    const targetVisibleWidth = WORLD_WIDTH / desiredCoverage
+    const targetVisibleHeight = targetVisibleWidth / aspect
+    const computedZ = targetVisibleHeight / (2 * Math.tan(fovRad / 2))
+
+    baseCameraZRef.current = THREE.MathUtils.clamp(computedZ, 11.2, 32)
+    cam.position.set(0, 0, baseCameraZRef.current)
+    cam.lookAt(0, 0, 0)
+    cam.updateProjectionMatrix()
+  }, [camera, size.width, size.height])
+
+  useFrame((state) => {
+    const group = groupRef.current
+    if (!group) return
+
+    const t = state.clock.getElapsedTime()
+    const progress = THREE.MathUtils.clamp(scrollProgress.get(), 0, 1)
+
+    // 0.00 -> 0.25: atenuación gradual del mouse y la levitación para centrar de frente antes del zoom
+    const idleInfluence = 1 - THREE.MathUtils.clamp(progress / 0.25, 0, 1)
+    const mx = reducedMotion ? 0 : mouseRef.current.x
+    const my = reducedMotion ? 0 : mouseRef.current.y
+
+    // Rotación 3D con el cursor: ±0.42 rad en Y (~24° de costado), ±0.20 rad en X (~11° arriba/abajo)
+    const targetRotY = mx * 0.42 * idleInfluence
+    const targetRotX = -my * 0.2 * idleInfluence
+
+    group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, targetRotY, 0.06)
+    group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, targetRotX, 0.06)
+
+    // 0.10 -> 0.85: expansión exponencial masiva de las letras hasta cubrir 100% de la pantalla
+    const expandRaw = THREE.MathUtils.clamp((progress - 0.1) / 0.75, 0, 1)
+    const expandCurve = Math.pow(expandRaw, 2.2)
+
+    const targetScale = reducedMotion ? 1 : 1 + expandCurve * 18.5
+    const floatY = reducedMotion ? 0 : Math.sin(t * 1.15) * 0.08 * idleInfluence
+
+    // Dirigir el zoom ligeramente hacia el cuerpo sólido central de la W para llenar toda la pantalla sin huecos
+    const targetPosX = reducedMotion ? 0 : -expandCurve * 0.42
+    const targetPosY =
+      BASE_LOGO_Y * idleInfluence + floatY + (reducedMotion ? 0 : expandCurve * 0.62)
+
+    group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x, targetScale, 0.14))
+    group.position.x = THREE.MathUtils.lerp(group.position.x, targetPosX, 0.12)
+    group.position.y = THREE.MathUtils.lerp(group.position.y, targetPosY, 0.12)
+
+    // Acercar suavemente la cámara en sincronía con la expansión exponencial
+    const baseZ = baseCameraZRef.current
+    const targetCamZ = reducedMotion ? baseZ : THREE.MathUtils.lerp(baseZ, 4.4, expandCurve)
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.14)
+
+    // Desvanecer ContactShadows al comenzar el zoom del scroll (0.00 -> 0.25)
+    if (shadowGroupRef.current) {
+      const shadowOpacity = 0.36 * idleInfluence
+      shadowGroupRef.current.visible = idleInfluence > 0.01
+      shadowGroupRef.current.traverse((obj) => {
+        if (obj instanceof THREE.Mesh && obj.material) {
+          const mat = obj.material as THREE.Material & { opacity?: number }
+          if (typeof mat.opacity === "number") {
+            mat.opacity = shadowOpacity
+          }
+        }
+      })
+    }
+
+    // Pulso orgánico sutil de la luz esmeralda detrás de la cerradura
+    if (keyholeLightRef.current) {
+      const pulse = reducedMotion ? 0 : Math.sin(t * 1.6) * 1.2
+      keyholeLightRef.current.intensity = (8 + pulse) * Math.max(idleInfluence, 0.25)
+    }
+  })
+
+  return (
+    <>
+      <group ref={groupRef} position={[0, BASE_LOGO_Y, 0]}>
+        <mesh geometry={geometry}>
+          <MeshTransmissionMaterial
+            background={whiteBg}
+            map={gradientTexture}
+            color="#ffffff"
+            transmission={0.76}
+            thickness={0.9}
+            ior={1.48}
+            roughness={0.08}
+            clearcoat={1}
+            clearcoatRoughness={0.04}
+            chromaticAberration={0.03}
+            attenuationDistance={2.8}
+            attenuationColor="#4fd1c5"
+            envMapIntensity={2.2}
+            backside={true}
+            backsideThickness={0.5}
+            samples={6}
+            resolution={512}
+          />
+        </mesh>
+
+        {/* Luz esmeralda justo detrás del calado hueco de la cerradura */}
+        <pointLight
+          ref={keyholeLightRef}
+          position={[0, -0.25, -1.2]}
+          intensity={8}
+          distance={5}
+          color="#00E59B"
+        />
+      </group>
+
+      {/* Sombra 3D real proyectada en el plano del suelo (se desvanece al iniciar el zoom) */}
+      <group ref={shadowGroupRef}>
+        <ContactShadows
+          position={[0, -1.45, 0]}
+          opacity={0.36}
+          scale={12}
+          blur={2.4}
+          far={4.5}
+          resolution={512}
+          color="#0B2545"
+        />
+      </group>
+    </>
+  )
+}
+
+export default function KWSLogo3DCanvas({
+  mouseRef,
+  scrollProgress,
+  reducedMotion,
+  isVisible,
+}: KWSLogo3DCanvasProps) {
+  return (
+    <Canvas
+      dpr={[1, 2]}
+      frameloop={isVisible ? "always" : "demand"}
+      camera={{ fov: 28, near: 0.1, far: 100, position: [0, 0, 13.5] }}
+      gl={{
+        alpha: true,
+        antialias: true,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.25,
+      }}
+      className="size-full"
+    >
+      {/* Iluminación de estudio para reflejos especulares filosos en los biseles */}
+      <ambientLight intensity={1.3} color="#ffffff" />
+      <directionalLight position={[6, 8, 10]} intensity={2.6} color="#ffffff" />
+      <directionalLight position={[-6, 4, 8]} intensity={1.8} color="#d8f3ff" />
+
+      <Environment resolution={256} frames={1}>
+        {/* Panel superior principal */}
+        <Lightformer
+          form="rect"
+          intensity={4.5}
+          color="#ffffff"
+          position={[0, 7, 3]}
+          rotation={[Math.PI / 2.2, 0, 0]}
+          scale={[18, 4.5, 1]}
+        />
+        {/* Panel frontal fino para capturar filo blanco en biseles frontales */}
+        <Lightformer
+          form="rect"
+          intensity={3.6}
+          color="#ffffff"
+          position={[0, 3.2, 10]}
+          rotation={[Math.PI / 8, 0, 0]}
+          scale={[16, 2, 1]}
+        />
+        {/* Costado izquierdo (reflejos nítidos en la K al girar) */}
+        <Lightformer
+          form="rect"
+          intensity={4.0}
+          color="#eef8ff"
+          position={[-9, 1.5, 4]}
+          rotation={[0, Math.PI / 2.4, 0]}
+          scale={[10, 7, 1]}
+        />
+        {/* Costado derecho (reflejos nítidos en la S al girar) */}
+        <Lightformer
+          form="rect"
+          intensity={4.2}
+          color="#ecfdf5"
+          position={[9, 1.5, 4]}
+          rotation={[0, -Math.PI / 2.4, 0]}
+          scale={[10, 7, 1]}
+        />
+        {/* Retroiluminación blanca intensa detrás del cristal */}
+        <Lightformer
+          form="rect"
+          intensity={5.0}
+          color="#ffffff"
+          position={[0, 0.5, -8]}
+          rotation={[0, 0, 0]}
+          scale={[18, 9, 1]}
+        />
+        {/* Rebote inferior del piso blanco */}
+        <Lightformer
+          form="rect"
+          intensity={3.0}
+          color="#ffffff"
+          position={[0, -7, 2]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={[20, 12, 1]}
+        />
+      </Environment>
+
+      <KWSGlassRig
+        mouseRef={mouseRef}
+        scrollProgress={scrollProgress}
+        reducedMotion={reducedMotion}
+      />
+    </Canvas>
+  )
+}
