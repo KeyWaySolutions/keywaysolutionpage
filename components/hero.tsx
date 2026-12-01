@@ -37,18 +37,25 @@ export function Hero() {
   const prefersReducedMotion = useReducedMotion()
   const [scrollRange, setScrollRange] = useState(720)
 
-  // Posición normalizada del cursor [-1, 1] con springs suaves para tilt 3D y sombra reactiva
+  // Posición normalizada del cursor [-1, 1] con springs orgánicos y pesados para parallax diferencial por capas
   const mouseX = useMotionValue(0)
   const mouseY = useMotionValue(0)
 
-  const springConfig = { stiffness: 120, damping: 20, mass: 0.6 }
+  const springConfig = { stiffness: 80, damping: 25 }
   const smoothX = useSpring(mouseX, springConfig)
   const smoothY = useSpring(mouseY, springConfig)
 
-  const rotateY = useTransform(smoothX, [-1, 1], [-8, 8])
-  const rotateX = useTransform(smoothY, [-1, 1], [6, -6])
-  const shadowOffsetX = useTransform(smoothX, [-1, 1], [16, -16])
-  const beamOffsetX = useTransform(smoothX, [-1, 1], [-10, 10])
+  // Capa 1 — Logo KWS (traslación frontal sutil)
+  const logoX = useTransform(smoothX, [-1, 1], [-10, 10])
+  const logoY = useTransform(smoothY, [-1, 1], [-6, 6])
+
+  // Capa 2 — Luz de la cerradura y sombra proyectada en el piso (desplazamiento inverso)
+  const lightShadowX = useTransform(smoothX, [-1, 1], [14, -14])
+  const lightShadowY = useTransform(smoothY, [-1, 1], [6, -6])
+
+  // Capa 3 — Grilla arquitectónica de fondo (desplazamiento mínimo en el mismo eje que la sombra)
+  const gridX = useTransform(smoothX, [-1, 1], [4, -4])
+  const gridY = useTransform(smoothY, [-1, 1], [3, -3])
 
   // Expansión y desvanecimiento suaves al hacer scroll hacia #servicios
   const { scrollY } = useScroll()
@@ -96,8 +103,15 @@ export function Hero() {
       onMouseLeave={handleMouseLeave}
       className="sticky top-0 z-10 flex h-[100svh] min-h-[640px] w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#FFFFFF] via-[#FCFDFF] to-[#F4F7FA] pt-14 pb-10 text-slate-900"
     >
-      {/* Lienzo Arquitectónico: Grilla ortogonal superior + Plano en perspectiva 3D inferior */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {/* Capa 3: Lienzo Arquitectónico con parallax mínimo en el mismo eje que la sombra */}
+      <motion.div
+        aria-hidden="true"
+        style={{
+          x: prefersReducedMotion ? 0 : gridX,
+          y: prefersReducedMotion ? 0 : gridY,
+        }}
+        className="pointer-events-none absolute -inset-3 will-change-transform"
+      >
         {/* Halo de iluminación ambiental blanca/celeste súper sutil detrás del logo */}
         <div className="absolute left-1/2 top-[44%] h-[420px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.95)_0%,rgba(241,245,249,0.45)_52%,transparent_76%)]" />
 
@@ -226,16 +240,19 @@ export function Hero() {
             )
           })}
         </div>
-      </div>
+      </motion.div>
 
       {/* Contenido Principal Centrado del Hero (sin z-index propio para que mix-blend-multiply funda directamente sobre la grilla) */}
       <div className="relative mx-auto flex w-full max-w-5xl flex-col items-center justify-center px-4 text-center">
         {/* Bloque del Protagonista: Logo Cristal Pre-renderizado + Pulso en Cerradura + Sombra Reactiva */}
         <div className="relative flex w-full flex-col items-center justify-center">
-          {/* Pulso de luz volumétrico CSS detrás del centro inferior de la W (sincronizado con levitación) */}
+          {/* Capa 2: Pulso de luz volumétrico CSS detrás del centro inferior de la W (desplazamiento inverso al logo) */}
           <motion.div
             aria-hidden="true"
-            style={{ x: prefersReducedMotion ? 0 : beamOffsetX }}
+            style={{
+              x: prefersReducedMotion ? 0 : lightShadowX,
+              y: prefersReducedMotion ? 0 : lightShadowY,
+            }}
             animate={
               prefersReducedMotion
                 ? undefined
@@ -252,11 +269,12 @@ export function Hero() {
             className="pointer-events-none absolute left-1/2 top-[53%] h-[150px] w-[220px] sm:h-[210px] sm:w-[300px] -translate-x-1/2 -translate-y-1/4 rounded-full bg-[radial-gradient(ellipse_55%_75%_at_50%_22%,rgba(0,176,116,0.42)_0%,rgba(45,212,191,0.22)_42%,rgba(0,176,116,0.06)_72%,transparent_100%)] blur-[22px] will-change-transform"
           />
 
-          {/* Sombra ambiental elíptica sutil debajo del cristal que acompaña cursor y levitación */}
+          {/* Capa 2: Sombra ambiental elíptica sutil debajo del cristal (desplazamiento inverso + levitación) */}
           <motion.div
             aria-hidden="true"
             style={{
-              x: prefersReducedMotion ? 0 : shadowOffsetX,
+              x: prefersReducedMotion ? 0 : lightShadowX,
+              y: prefersReducedMotion ? 0 : lightShadowY,
               opacity: scrollOpacity,
             }}
             animate={
@@ -275,27 +293,23 @@ export function Hero() {
             className="pointer-events-none absolute bottom-[16%] sm:bottom-[15%] left-1/2 h-7 sm:h-9 w-[66vw] max-w-[540px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(11,37,69,0.22)_0%,rgba(0,56,101,0.1)_48%,transparent_80%)] blur-[16px] will-change-transform"
           />
 
-          {/* Contenedor interactivo con mix-blend-multiply a nivel superior para fundirse 100% con la grilla blanca */}
+          {/* Capa 1: Logo KWS frontal con parallax sutil (x/y) + expansión al hacer scroll + mix-blend-multiply */}
           <motion.div
             style={{
-              perspective: 1200,
+              x: prefersReducedMotion ? 0 : logoX,
+              y: prefersReducedMotion ? 0 : logoY,
               scale: scrollScale,
               opacity: scrollOpacity,
             }}
             className="relative w-[88vw] max-w-[780px] select-none pointer-events-none mix-blend-multiply will-change-transform"
           >
-            {/* Levitación continua + Tilt 3D suave siguiendo el puntero */}
+            {/* Levitación continua vertical (siempre frontal, sin rotación 2D) */}
             <motion.div
               animate={prefersReducedMotion ? undefined : { y: [0, -8, 0] }}
               transition={{
                 duration: 5.5,
                 ease: "easeInOut",
                 repeat: Infinity,
-              }}
-              style={{
-                rotateX: prefersReducedMotion ? 0 : rotateX,
-                rotateY: prefersReducedMotion ? 0 : rotateY,
-                transformStyle: "preserve-3d",
               }}
               className="w-full will-change-transform"
             >
