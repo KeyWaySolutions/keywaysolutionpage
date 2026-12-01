@@ -191,7 +191,7 @@ export function AnimatedBG() {
   if (!isMounted) return null
 
   return (
-    <div className="sticky top-0 h-screen w-full pointer-events-none overflow-hidden bg-background">
+    <div className="sticky top-0 h-screen w-full pointer-events-none overflow-hidden bg-[#06080d]">
       {/* Subtle grid background */}
       <div
         className="absolute inset-0 bg-[linear-gradient(to_right,oklch(0.33_0.03_235/0.04)_1px,transparent_1px),linear-gradient(to_bottom,oklch(0.33_0.03_235/0.04)_1px,transparent_1px)] bg-[size:60px_60px] opacity-60"

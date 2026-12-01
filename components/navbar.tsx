@@ -18,18 +18,22 @@ export function Navbar() {
 
   useEffect(() => {
     const updateNavState = () => {
-      const darkSectionsEl = document.getElementById("dark-content-surface")
+      const heroEl = document.getElementById("inicio")
       const vh = window.innerHeight || 800
 
-      if (darkSectionsEl) {
-        const rect = darkSectionsEl.getBoundingClientRect()
-        // El CTA aparece cuando el usuario sale del Hero hacia #servicios
-        setPastHero(rect.top <= vh * 0.45)
-        // El tema del navbar cambia justo cuando la superficie oscura alcanza la barra superior
-        setDarkSurface(rect.top <= 56)
+      if (heroEl) {
+        const rect = heroEl.getBoundingClientRect()
+        const scrollableSpan = Math.max(rect.height - vh, 1)
+        const progress = Math.min(Math.max(-rect.top / scrollableSpan, 0), 1)
+
+        // Sincronizado con la fase 0.55 -> 0.90 (Oscurecimiento total hacia #06080d)
+        const isDarkPhase = progress >= 0.62
+        setDarkSurface(isDarkPhase)
+        setPastHero(isDarkPhase)
       } else {
-        setPastHero(window.scrollY > vh * 0.55)
-        setDarkSurface(window.scrollY > vh - 72)
+        const isDark = window.scrollY > vh * 0.85
+        setDarkSurface(isDark)
+        setPastHero(isDark)
       }
     }
 
@@ -47,7 +51,7 @@ export function Navbar() {
       className={cn(
         "fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl transition-all duration-300",
         darkSurface
-          ? "border-white/10 bg-[#070b14]/80 shadow-[0_4px_24px_rgba(0,0,0,0.28)]"
+          ? "border-white/10 bg-[#06080d]/80 shadow-[0_4px_24px_rgba(0,0,0,0.32)]"
           : "border-slate-200/75 bg-white/80 shadow-[0_1px_12px_rgba(15,23,42,0.03)]"
       )}
     >
