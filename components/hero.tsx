@@ -37,37 +37,33 @@ export function Hero() {
   const prefersReducedMotion = useReducedMotion()
   const [scrollRange, setScrollRange] = useState(720)
 
-  // Posición normalizada del cursor [-1, 1] con springs orgánicos y pesados para parallax diferencial por capas
+  // Posición normalizada del cursor [-1, 1] con useSpring suave para rotación 3D real
   const mouseX = useMotionValue(0)
   const mouseY = useMotionValue(0)
 
-  const springConfig = { stiffness: 80, damping: 25 }
+  const springConfig = { stiffness: 65, damping: 22 }
   const smoothX = useSpring(mouseX, springConfig)
   const smoothY = useSpring(mouseY, springConfig)
 
-  // Capa 1 — Logo KWS (traslación frontal sutil)
-  const logoX = useTransform(smoothX, [-1, 1], [-10, 10])
-  const logoY = useTransform(smoothY, [-1, 1], [-6, 6])
+  // Rotación 3D del logo KWS al mover el cursor (claramente de costado con perspectiva real)
+  const rotateX = useTransform(smoothY, [-1, 1], [12, -12])
+  const rotateY = useTransform(smoothX, [-1, 1], [-15, 15])
 
-  // Capa 2 — Luz de la cerradura y sombra proyectada en el piso (desplazamiento inverso)
+  // Plano del suelo (transform-style: flat, sin inclinación): luz y sombra reaccionan solo en traslación x/y
   const lightShadowX = useTransform(smoothX, [-1, 1], [14, -14])
-  const lightShadowY = useTransform(smoothY, [-1, 1], [6, -6])
+  const lightShadowY = useTransform(smoothY, [-1, 1], [5, -5])
 
-  // Capa 3 — Grilla arquitectónica de fondo (desplazamiento mínimo en el mismo eje que la sombra)
+  // Grilla arquitectónica de fondo con parallax mínimo
   const gridX = useTransform(smoothX, [-1, 1], [4, -4])
   const gridY = useTransform(smoothY, [-1, 1], [3, -3])
 
-  // Expansión y desvanecimiento suaves al hacer scroll hacia #servicios
+  // Escalado dinámico suave al hacer scroll hacia abajo (scrollYProgress 0 -> 1, scale 1.0 -> 1.24)
   const { scrollY } = useScroll()
+  const scrollYProgress = useTransform(scrollY, [0, scrollRange], [0, 1])
   const scrollScale = useTransform(
-    scrollY,
-    [0, scrollRange],
-    prefersReducedMotion ? [1, 1] : [1, 1.15]
-  )
-  const scrollOpacity = useTransform(
-    scrollY,
-    [0, scrollRange * 0.92],
-    prefersReducedMotion ? [1, 1] : [1, 0.15]
+    scrollYProgress,
+    [0, 1],
+    prefersReducedMotion ? [1, 1] : [1, 1.24]
   )
 
   useEffect(() => {
@@ -101,17 +97,18 @@ export function Hero() {
       ref={sectionRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="sticky top-0 z-10 flex h-[100svh] min-h-[640px] w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#FFFFFF] via-[#FCFDFF] to-[#F4F7FA] pt-14 pb-10 text-slate-900"
+      className="sticky top-0 z-10 flex h-[100svh] min-h-[640px] w-full flex-col items-center justify-center overflow-x-clip overflow-y-visible bg-gradient-to-b from-[#FFFFFF] via-[#FCFDFF] to-[#F4F7FA] pt-14 pb-10 text-slate-900"
     >
-      {/* Capa 3: Lienzo Arquitectónico con parallax mínimo en el mismo eje que la sombra */}
-      <motion.div
-        aria-hidden="true"
-        style={{
-          x: prefersReducedMotion ? 0 : gridX,
-          y: prefersReducedMotion ? 0 : gridY,
-        }}
-        className="pointer-events-none absolute -inset-3 will-change-transform"
-      >
+      {/* Wrapper de recorte exclusivo para la grilla de fondo (permite que el logo crezca sin recorte) */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        {/* Capa 3: Lienzo Arquitectónico con parallax mínimo */}
+        <motion.div
+          style={{
+            x: prefersReducedMotion ? 0 : gridX,
+            y: prefersReducedMotion ? 0 : gridY,
+          }}
+          className="pointer-events-none absolute -inset-3 will-change-transform"
+        >
         {/* Halo de iluminación ambiental blanca/celeste súper sutil detrás del logo */}
         <div className="absolute left-1/2 top-[44%] h-[420px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.95)_0%,rgba(241,245,249,0.45)_52%,transparent_76%)]" />
 
@@ -240,96 +237,113 @@ export function Hero() {
             )
           })}
         </div>
-      </motion.div>
+        </motion.div>
+      </div>
 
-      {/* Contenido Principal Centrado del Hero (sin z-index propio para que mix-blend-multiply funda directamente sobre la grilla) */}
+      {/* Contenido Principal Centrado del Hero (sin z-index propio ni overflow-hidden para mix-blend-multiply y scale libre) */}
       <div className="relative mx-auto flex w-full max-w-5xl flex-col items-center justify-center px-4 text-center">
-        {/* Bloque del Protagonista: Logo Cristal Pre-renderizado + Pulso en Cerradura + Sombra Reactiva */}
+        {/* Bloque del Protagonista: Plano de Suelo Fijo (flat) + Logo KWS con Perspectiva 3D Real */}
         <div className="relative flex w-full flex-col items-center justify-center">
-          {/* Capa 2: Pulso de luz volumétrico CSS detrás del centro inferior de la W (desplazamiento inverso al logo) */}
-          <motion.div
+          {/* Plano del suelo separado (transform-style: flat, SIN rotación angular) para luz de cerradura y sombra */}
+          <div
             aria-hidden="true"
-            style={{
-              x: prefersReducedMotion ? 0 : lightShadowX,
-              y: prefersReducedMotion ? 0 : lightShadowY,
-            }}
-            animate={
-              prefersReducedMotion
-                ? undefined
-                : {
-                    opacity: [0.25, 0.4, 0.25],
-                    scale: [0.96, 1.05, 0.96],
-                  }
-            }
-            transition={{
-              duration: 5.5,
-              ease: "easeInOut",
-              repeat: Infinity,
-            }}
-            className="pointer-events-none absolute left-1/2 top-[53%] h-[150px] w-[220px] sm:h-[210px] sm:w-[300px] -translate-x-1/2 -translate-y-1/4 rounded-full bg-[radial-gradient(ellipse_55%_75%_at_50%_22%,rgba(0,176,116,0.42)_0%,rgba(45,212,191,0.22)_42%,rgba(0,176,116,0.06)_72%,transparent_100%)] blur-[22px] will-change-transform"
-          />
-
-          {/* Capa 2: Sombra ambiental elíptica sutil debajo del cristal (desplazamiento inverso + levitación) */}
-          <motion.div
-            aria-hidden="true"
-            style={{
-              x: prefersReducedMotion ? 0 : lightShadowX,
-              y: prefersReducedMotion ? 0 : lightShadowY,
-              opacity: scrollOpacity,
-            }}
-            animate={
-              prefersReducedMotion
-                ? undefined
-                : {
-                    scaleX: [1, 0.93, 1],
-                    scaleY: [1, 0.88, 1],
-                  }
-            }
-            transition={{
-              duration: 5.5,
-              ease: "easeInOut",
-              repeat: Infinity,
-            }}
-            className="pointer-events-none absolute bottom-[16%] sm:bottom-[15%] left-1/2 h-7 sm:h-9 w-[66vw] max-w-[540px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(11,37,69,0.22)_0%,rgba(0,56,101,0.1)_48%,transparent_80%)] blur-[16px] will-change-transform"
-          />
-
-          {/* Capa 1: Logo KWS frontal con parallax sutil (x/y) + expansión al hacer scroll + mix-blend-multiply */}
-          <motion.div
-            style={{
-              x: prefersReducedMotion ? 0 : logoX,
-              y: prefersReducedMotion ? 0 : logoY,
-              scale: scrollScale,
-              opacity: scrollOpacity,
-            }}
-            className="relative w-[88vw] max-w-[780px] select-none pointer-events-none mix-blend-multiply will-change-transform"
+            style={{ transformStyle: "flat" }}
+            className="pointer-events-none absolute inset-0"
           >
-            {/* Levitación continua vertical (siempre frontal, sin rotación 2D) */}
+            {/* Pulso de luz volumétrico CSS detrás del centro inferior de la W */}
             <motion.div
-              animate={prefersReducedMotion ? undefined : { y: [0, -8, 0] }}
+              style={{
+                x: prefersReducedMotion ? 0 : lightShadowX,
+                y: prefersReducedMotion ? 0 : lightShadowY,
+              }}
+              animate={
+                prefersReducedMotion
+                  ? undefined
+                  : {
+                      opacity: [0.25, 0.4, 0.25],
+                      scale: [0.96, 1.05, 0.96],
+                    }
+              }
               transition={{
                 duration: 5.5,
                 ease: "easeInOut",
                 repeat: Infinity,
               }}
-              className="w-full will-change-transform"
+              className="pointer-events-none absolute left-1/2 top-[53%] h-[150px] w-[220px] sm:h-[210px] sm:w-[300px] -translate-x-1/2 -translate-y-1/4 rounded-full bg-[radial-gradient(ellipse_55%_75%_at_50%_22%,rgba(0,176,116,0.42)_0%,rgba(45,212,191,0.22)_42%,rgba(0,176,116,0.06)_72%,transparent_100%)] blur-[22px] will-change-transform"
+            />
+
+            {/* Sombra ambiental elíptica fija en el suelo (NO se inclina con el logo) */}
+            <motion.div
+              style={{
+                x: prefersReducedMotion ? 0 : lightShadowX,
+                y: prefersReducedMotion ? 0 : lightShadowY,
+              }}
+              animate={
+                prefersReducedMotion
+                  ? undefined
+                  : {
+                      scaleX: [1, 0.93, 1],
+                      scaleY: [1, 0.88, 1],
+                    }
+              }
+              transition={{
+                duration: 5.5,
+                ease: "easeInOut",
+                repeat: Infinity,
+              }}
+              className="pointer-events-none absolute bottom-[16%] sm:bottom-[15%] left-1/2 h-7 sm:h-9 w-[66vw] max-w-[540px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(11,37,69,0.22)_0%,rgba(0,56,101,0.1)_48%,transparent_80%)] blur-[16px] will-change-transform"
+            />
+          </div>
+
+          {/* Contenedor externo con mix-blend-multiply y escalado dinámico al scrollear (sin overflow-hidden) */}
+          <motion.div
+            style={{
+              scale: scrollScale,
+            }}
+            className="relative w-[88vw] max-w-[780px] select-none pointer-events-none mix-blend-multiply will-change-transform"
+          >
+            {/* Escenario 3D padre con perspective: 1800px y transform-style: preserve-3d */}
+            <div
+              style={{
+                perspective: 1800,
+                transformStyle: "preserve-3d",
+              }}
+              className="w-full"
             >
-              {/* Recorte leve de bordes externos + máscara radial suave para cero bordes rectangulares */}
-              <div
-                className="overflow-hidden [mask-image:radial-gradient(ellipse_78%_75%_at_50%_46%,black_62%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_78%_75%_at_50%_46%,black_62%,transparent_100%)]"
-                style={{ clipPath: "inset(4% 4% 6% 4%)" }}
+              {/* Logo KWS: levitación vertical + rotación 3D (-12..12° X, -15..15° Y) + translateZ(50px) */}
+              <motion.div
+                animate={prefersReducedMotion ? undefined : { y: [0, -8, 0] }}
+                transition={{
+                  duration: 5.5,
+                  ease: "easeInOut",
+                  repeat: Infinity,
+                }}
+                style={{
+                  rotateX: prefersReducedMotion ? 0 : rotateX,
+                  rotateY: prefersReducedMotion ? 0 : rotateY,
+                  z: prefersReducedMotion ? 0 : 50,
+                  transformStyle: "preserve-3d",
+                }}
+                className="w-full will-change-transform"
               >
-                <img
-                  src="/images/kws-crystal.png"
-                  alt="KeyWay Solutions"
-                  width={1024}
-                  height={576}
-                  draggable={false}
-                  loading="eager"
-                  decoding="async"
-                  className="block h-auto w-full scale-[1.06] mix-blend-multiply select-none pointer-events-none"
-                />
-              </div>
-            </motion.div>
+                {/* Recorte leve de bordes externos + máscara radial suave intactos */}
+                <div
+                  className="[mask-image:radial-gradient(ellipse_78%_75%_at_50%_46%,black_62%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_78%_75%_at_50%_46%,black_62%,transparent_100%)]"
+                  style={{ clipPath: "inset(4% 4% 6% 4%)" }}
+                >
+                  <img
+                    src="/images/kws-crystal.png"
+                    alt="KeyWay Solutions"
+                    width={1024}
+                    height={576}
+                    draggable={false}
+                    loading="eager"
+                    decoding="async"
+                    className="block h-auto w-full scale-[1.06] mix-blend-multiply select-none pointer-events-none"
+                  />
+                </div>
+              </motion.div>
+            </div>
           </motion.div>
         </div>
 
