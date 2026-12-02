@@ -1,7 +1,5 @@
 import { Navbar } from "@/components/navbar"
 import { Hero } from "@/components/hero"
-import { Services } from "@/components/services"
-import { TechStack } from "@/components/tech-stack"
 import { About } from "@/components/about"
 import { Contact } from "@/components/contact"
 import { Footer } from "@/components/footer"
@@ -12,14 +10,14 @@ export default function Page() {
     <div id="top" className="relative min-h-screen bg-[#06080d] text-foreground overflow-x-clip">
       <Navbar />
       <main className="relative">
+        {/* Escenario Sticky Portal compartido: Hero (z-10) -> revelación radial de #proceso desde la cerradura (z-20) */}
         <Hero />
 
-        {/* Continuidad directa e invisible en #06080d desde el fundido Zoom-to-Dark del Hero */}
+        {/* Continuidad directa en #06080d hacia las secciones inferiores tras liberarse el sticky */}
         <div
           id="dark-content-surface"
           className="relative z-10 bg-[#06080d] text-foreground overflow-clip"
         >
-          {/* Fondo animado contenido únicamente en la zona oscura con entrada continua desde #06080d */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 z-0 overflow-clip"
@@ -29,8 +27,6 @@ export default function Page() {
           </div>
 
           <div className="relative z-10">
-            <Services />
-            <TechStack />
             <About />
             <Contact />
             <Footer />

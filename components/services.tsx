@@ -1,196 +1,722 @@
 "use client"
 
-import { useState } from "react"
-import { Code2, Cpu, Workflow, ChevronDown } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from "framer-motion"
+import {
+  MessageSquare,
+  Compass,
+  Code2,
+  Rocket,
+  TrendingUp,
+  Play,
+  Pause,
+  type LucideIcon,
+} from "lucide-react"
+import { cn } from "@/lib/utils"
 
-const services = [
+interface ProcessStage {
+  id: number
+  label: string
+  description: string
+  icon: LucideIcon
+}
+
+const PROCESS_STAGES: [
+  ProcessStage,
+  ProcessStage,
+  ProcessStage,
+  ProcessStage,
+  ProcessStage,
+] = [
   {
-    id: "01",
+    id: 1,
+    label: "Nos reunimos",
+    description:
+      "Escuchamos tu idea y relevamos cómo opera tu negocio hoy. En una reunión inicial sin costo identificamos los cuellos de botella reales y definimos el objetivo concreto del proyecto.",
+    icon: MessageSquare,
+  },
+  {
+    id: 2,
+    label: "Planteamos el plan",
+    description:
+      "Bajamos la solución a tierra en una propuesta clara: alcance definido, prototipo visual antes de programar, plazos reales y presupuesto cerrado sin sorpresas.",
+    icon: Compass,
+  },
+  {
+    id: 3,
+    label: "Construimos juntos",
+    description:
+      "Desarrollamos en etapas cortas con avances semanales que podés ver y probar en vivo. Ajustamos detalles sobre la marcha con comunicación directa con el equipo.",
     icon: Code2,
-    title: "Desarrollo Web a Medida",
-    description:
-      "Soluciones digitales robustas, escalables y optimizadas para potenciar tu presencia en línea y eficiencia operativa.",
-    points: [
-      {
-        title: "Landing Page",
-        detail: "Captar clientes rápido y al menor costo posible. Es una página enfocada en una sola cosa: lograr que quien entra, compre o deje sus datos de contacto. Es la herramienta perfecta (y obligatoria) si vas a invertir en publicidad en redes sociales o Google, porque transforma las visitas en ventas directas.",
-      },
-      {
-        title: "Web Corporativa",
-        detail: "Proyectar profesionalismo y generar confianza inmediata. ¿Por qué elegirla? Es la oficina digital y la carta de presentación de tu marca. Demuestra la seriedad de tu empresa, explica tus servicios con claridad y convence a futuros clientes (especialmente B2B) de que eres la autoridad en tu sector.",
-      },
-      {
-        title: "E-commerce",
-        detail: "Vender tus productos las 24 horas, todos los días. Es un local que nunca cierra. Tus clientes pueden ver tu catálogo, pagar y organizar el envío por su cuenta de forma 100% segura. Automatizamos todo el proceso de venta y stock para que tu negocio facture incluso mientras duermes.",
-      },
-      {
-        title: "Sistemas de Gestión a Medida",
-        detail: "Tomar el control total de tu negocio y ahorrar tiempo. Si tu día a día es un caos de planillas compartidas, mensajes perdidos y tareas repetitivas, creamos un sistema (CRM/ERP) exclusivo para ti. Centraliza tu información, agiliza el trabajo de tu equipo y elimina los costosos errores humanos.",
-      },
-    ],
   },
   {
-    id: "02",
-    icon: Cpu,
-    title: "Sistemas de Gestión Inteligentes (IA Integrada)",
+    id: 4,
+    label: "Entregamos tu solución",
     description:
-      "Llevamos tu software administrativo al siguiente nivel integrando modelos avanzados de Inteligencia Artificial.",
-    points: [
-      {
-        title: "Toma de Decisiones Automatizada",
-        detail: "Implementación de algoritmos predictivos para analizar datos históricos y sugerir los mejores caminos comerciales.",
-      },
-      {
-        title: "Análisis de Datos Avanzado",
-        detail: "Tableros inteligentes que transforman datos crudos en reportes e insights estratégicos en tiempo real.",
-      },
-      {
-        title: "Optimización de Procesos",
-        detail: "Automatización de flujos de trabajo complejos dentro de tu propio sistema de gestión.",
-      },
-    ],
+      "Publicamos la solución en producción de forma segura, capacitamos a tu equipo para que la use sin fricción y te acompañamos con soporte post-lanzamiento.",
+    icon: Rocket,
   },
   {
-    id: "03",
-    icon: Workflow,
-    title: "Automatización con Inteligencia Artificial",
+    id: 5,
+    label: "Tu negocio crece",
     description:
-      "Diseñamos e implementamos agentes y flujos de trabajo autónomos para reducir tareas repetitivas y maximizar la productividad.",
-    points: [
-      {
-        title: "Agentes de IA y Chatbots",
-        detail: "Sistemas conversacionales avanzados entrenados con la información de tu empresa para atención al cliente 24/7.",
-      },
-      {
-        title: "Automatización de Workflows",
-        detail: "Conexión de herramientas y aplicaciones para que trabajen solas mediante pipelines inteligentes.",
-      },
-      {
-        title: "Procesamiento de Información",
-        detail: "Extracción, clasificación y análisis automático de documentos, correos y bases de datos.",
-      },
-    ],
+      "Tu operación queda ordenada, automatizada y lista para escalar. Ahorrás horas de tareas manuales y contás con una base tecnológica sólida para seguir sumando mejoras.",
+    icon: TrendingUp,
   },
 ]
 
-export function Services() {
-  const [activeIndex, setActiveIndex] = useState<number | null>(0)
+// Posiciones X (en porcentaje y coordenadas sobre viewBox 0..960) de los 5 nodos horizontales
+const NODE_X_PERCENTS = [10, 30, 50, 70, 90]
+const NODE_X_COORDS = [96, 288, 480, 672, 864]
+
+function clamp(v: number, min: number, max: number) {
+  return Math.min(Math.max(v, min), max)
+}
+
+function getActiveNodeIndex(progress: number): number {
+  if (progress < 20) return 0
+  if (progress < 40) return 1
+  if (progress < 60) return 2
+  if (progress < 80) return 3
+  return 4
+}
+
+interface ServicesProps {
+  portalMode?: boolean
+  contentStyle?: MotionStyle
+}
+
+export function Services({ portalMode = false, contentStyle }: ServicesProps = {}) {
+  const sectionRef = useRef<HTMLElement>(null)
+  const prefersReducedMotion = Boolean(useReducedMotion())
+
+  const [progress, setProgress] = useState<number>(10)
+  const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(true)
+  const [isInView, setIsInView] = useState<boolean>(false)
+
+  const activeNodeIdx = getActiveNodeIndex(progress)
+  const activeStage = PROCESS_STAGES[activeNodeIdx]
+  const activeNodeX = NODE_X_COORDS[activeNodeIdx]
+
+  // Observar visibilidad para activar el auto-play solo cuando la sección está en pantalla
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setIsInView(entries[0]?.isIntersecting ?? false)
+      },
+      { threshold: 0.15 }
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  // Ciclo suave automático (0 -> 100) mientras el usuario no interactúe con el slider o los nodos
+  useEffect(() => {
+    if (!isAutoPlaying || !isInView || prefersReducedMotion) return
+
+    let rafId = 0
+    let lastTime = performance.now()
+    let holdTimer = 0
+
+    const tick = (now: number) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.05)
+      lastTime = now
+
+      setProgress((prev) => {
+        if (prev >= 100) {
+          holdTimer += dt
+          if (holdTimer >= 1.4) {
+            holdTimer = 0
+            return 0
+          }
+          return 100
+        }
+        return Math.min(prev + dt * 10, 100)
+      })
+
+      rafId = requestAnimationFrame(tick)
+    }
+
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
+  }, [isAutoPlaying, isInView, prefersReducedMotion])
+
+  const handleSliderChange = (value: number) => {
+    setIsAutoPlaying(false)
+    setProgress(value)
+  }
+
+  const handleNodeSelect = (idx: number) => {
+    setIsAutoPlaying(false)
+    const centers = [10, 30, 50, 70, 95]
+    setProgress(centers[idx] ?? 50)
+  }
+
+  // Progreso normalizado (0..1) por cada segmento entre los 5 nodos horizontales
+  const seg12 = clamp(progress / 25, 0, 1)
+  const seg23 = clamp((progress - 22) / 26, 0, 1)
+  const seg34 = clamp((progress - 48) / 25, 0, 1)
+  const seg45 = clamp((progress - 72) / 24, 0, 1)
+
+  // Curva Bézier dinámica que nace limpia debajo del título del nodo activo (sin subtítulos) hacia el globo central
+  const activeConnectorPath = `M ${activeNodeX} 122 C ${activeNodeX} 154, 480 148, 480 176`
 
   return (
-    <section id="servicios" className="relative py-20 sm:py-28">
-      {/* ambient glow subtle */}
+    <section
+      id={portalMode ? undefined : "proceso"}
+      ref={sectionRef}
+      className={cn(
+        "relative overflow-hidden bg-[#06080d] text-white",
+        portalMode
+          ? "flex h-full w-full items-center justify-center overflow-y-auto pt-14 pb-5 sm:pt-16 sm:pb-6"
+          : "pt-16 pb-20 scroll-mt-12 md:pt-20"
+      )}
+    >
+      {/* Grilla arquitectónica de puntos ultra sutil sobre #06080d */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-1/2 size-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/5 blur-[100px]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.035)_1px,transparent_1px)] [background-size:24px_24px]"
       />
 
-      <div className="relative mx-auto max-w-[1300px] px-6">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="font-mono text-xs font-medium uppercase tracking-wider text-primary">Servicios</span>
-          <h2 className="mt-3 text-balance text-3xl font-medium tracking-[-0.02em] sm:text-4xl text-foreground">
-            Soluciones que impulsan tu operación
+      {/* Glow ambiental profundo en azul marino y verde esmeralda */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[500px] w-[860px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,56,101,0.18)_0%,rgba(0,176,116,0.06)_45%,transparent_75%)] blur-[80px]"
+      />
+
+      <motion.div
+        style={contentStyle}
+        className={cn(
+          "relative z-10 mx-auto w-full max-w-[1300px] px-4 sm:px-6",
+          portalMode && "my-auto will-change-transform"
+        )}
+      >
+        {/* Encabezado limpio: únicamente el título principal */}
+        <div className={cn("mx-auto max-w-3xl text-center", portalMode ? "mb-4 sm:mb-7" : "mb-8 sm:mb-10")}>
+          <h2 className="text-balance text-2xl font-medium tracking-tight text-white sm:text-4xl md:text-[2.6rem] md:leading-[1.12]">
+            Del diagnóstico al crecimiento, sin fricción.
           </h2>
-          <p className="mt-4 text-pretty font-normal leading-relaxed text-muted-foreground">
-            Combinamos ingeniería de software sólida con inteligencia artificial
-            para resolver problemas reales.
-          </p>
         </div>
 
-        <div className="mx-auto mt-12 max-w-3xl flex flex-col gap-3">
-          {services.map((service, index) => {
-            const isActive = activeIndex === index
-            return (
-              <article
-                key={service.title}
-                className={`group relative rounded-[4px] border bg-card/60 transition-all duration-200 ${
-                  isActive
-                    ? "border-primary/40 bg-card/90 shadow-[0_0_24px_oklch(0.70_0.16_160/0.06)]"
-                    : "border-border/80 hover:border-border hover:bg-card/75"
-                }`}
-                onMouseEnter={() => setActiveIndex(index)}
-                onClick={() => setActiveIndex(index)}
-              >
-                {/* Header / Trigger */}
-                <div className="flex cursor-pointer items-center justify-between p-6">
-                  <div className="flex items-center gap-4">
-                    {/* Icon container */}
-                    <div
-                      className={`flex size-10 items-center justify-center rounded-[4px] border transition-all duration-200 ${
-                        isActive
-                          ? "border-primary/40 bg-primary/10 text-primary"
-                          : "border-border/80 bg-muted/40 text-muted-foreground group-hover:text-foreground"
-                      }`}
-                    >
-                      <service.icon className="size-4.5" aria-hidden="true" />
-                    </div>
+        {/* Contenedor del Engine + Lazos Luminosos Externos (Background Flow) */}
+        <div className="relative mx-auto max-w-6xl">
+          {/* Lazos curvos iluminados por fuera del recuadro (laterales izquierdo y derecho) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-x-16 top-1/2 -z-0 hidden h-[460px] -translate-y-1/2 lg:block"
+          >
+            <svg
+              viewBox="0 0 1440 460"
+              fill="none"
+              preserveAspectRatio="none"
+              className="size-full"
+            >
+              <defs>
+                <linearGradient id="kwsFiberLeft" x1="0" y1="230" x2="420" y2="230" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#003865" stopOpacity="0.18" />
+                  <stop offset="45%" stopColor="#0A4D8C" stopOpacity="0.7" />
+                  <stop offset="100%" stopColor="#00B074" stopOpacity="0.95" />
+                </linearGradient>
+                <linearGradient id="kwsFiberRight" x1="1020" y1="230" x2="1440" y2="230" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#00B074" stopOpacity="0.95" />
+                  <stop offset="55%" stopColor="#0A4D8C" stopOpacity="0.7" />
+                  <stop offset="100%" stopColor="#003865" stopOpacity="0.18" />
+                </linearGradient>
+                <filter id="kwsFiberGlow" x="-15%" y="-15%" width="130%" height="130%">
+                  <feGaussianBlur stdDeviation="5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
 
-                    <div className="flex items-baseline gap-2.5">
-                      <span
-                        className={`font-mono text-xs font-normal tracking-wide transition-colors duration-200 ${
-                          isActive ? "text-primary" : "text-muted-foreground/60"
-                        }`}
-                      >
-                        {service.id}
-                      </span>
-                      <h3 className="text-base font-medium tracking-[-0.01em] sm:text-lg text-foreground">
-                        {service.title}
-                      </h3>
-                    </div>
-                  </div>
+              {/* Lazos izquierdos */}
+              <g filter="url(#kwsFiberGlow)">
+                <path
+                  d="M -20 35 C 120 75, 140 212, 320 226"
+                  stroke="url(#kwsFiberLeft)"
+                  strokeWidth="7"
+                  strokeOpacity="0.28"
+                />
+                <path
+                  d="M -20 35 C 120 75, 140 212, 320 226"
+                  stroke="url(#kwsFiberLeft)"
+                  strokeWidth="2"
+                />
+                <path
+                  d="M -20 425 C 125 385, 145 248, 320 234"
+                  stroke="url(#kwsFiberLeft)"
+                  strokeWidth="7"
+                  strokeOpacity="0.28"
+                />
+                <path
+                  d="M -20 425 C 125 385, 145 248, 320 234"
+                  stroke="url(#kwsFiberLeft)"
+                  strokeWidth="2"
+                />
+                <path
+                  d="M -20 105 C 90 135, 130 220, 320 230"
+                  stroke="url(#kwsFiberLeft)"
+                  strokeWidth="1.2"
+                  strokeOpacity="0.5"
+                />
+                <path
+                  d="M -20 358 C 95 328, 130 242, 320 232"
+                  stroke="url(#kwsFiberLeft)"
+                  strokeWidth="1.2"
+                  strokeOpacity="0.5"
+                />
+              </g>
 
-                  <span
-                    className={`flex size-7 items-center justify-center rounded-[4px] border transition-all duration-200 ${
-                      isActive
-                        ? "rotate-180 border-primary/30 text-primary bg-primary/10"
-                        : "border-border/80 bg-background/50 text-muted-foreground group-hover:text-foreground"
-                    }`}
+              {!prefersReducedMotion && (
+                <g stroke="#6ee7b7" strokeWidth="2.4" strokeLinecap="round">
+                  <motion.path
+                    d="M -20 35 C 120 75, 140 212, 320 226"
+                    strokeDasharray="24 260"
+                    animate={{ strokeDashoffset: [284, 0] }}
+                    transition={{ duration: 4.2, ease: "linear", repeat: Infinity }}
+                    opacity={0.85}
+                  />
+                  <motion.path
+                    d="M -20 425 C 125 385, 145 248, 320 234"
+                    strokeDasharray="20 280"
+                    animate={{ strokeDashoffset: [300, 0] }}
+                    transition={{ duration: 5.0, ease: "linear", repeat: Infinity, delay: 1.2 }}
+                    opacity={0.75}
+                  />
+                </g>
+              )}
+
+              {/* Lazos derechos */}
+              <g filter="url(#kwsFiberGlow)">
+                <path
+                  d="M 1120 226 C 1295 212, 1320 75, 1460 45"
+                  stroke="url(#kwsFiberRight)"
+                  strokeWidth="7"
+                  strokeOpacity="0.28"
+                />
+                <path
+                  d="M 1120 226 C 1295 212, 1320 75, 1460 45"
+                  stroke="url(#kwsFiberRight)"
+                  strokeWidth="2"
+                />
+                <path
+                  d="M 1120 234 C 1295 248, 1315 390, 1460 425"
+                  stroke="url(#kwsFiberRight)"
+                  strokeWidth="7"
+                  strokeOpacity="0.28"
+                />
+                <path
+                  d="M 1120 234 C 1295 248, 1315 390, 1460 425"
+                  stroke="url(#kwsFiberRight)"
+                  strokeWidth="2"
+                />
+                <path
+                  d="M 1120 230 C 1280 230, 1330 315, 1460 355"
+                  stroke="url(#kwsFiberRight)"
+                  strokeWidth="1.2"
+                  strokeOpacity="0.5"
+                />
+              </g>
+
+              {!prefersReducedMotion && (
+                <g stroke="#6ee7b7" strokeWidth="2.4" strokeLinecap="round">
+                  <motion.path
+                    d="M 1120 226 C 1295 212, 1320 75, 1460 45"
+                    strokeDasharray="22 260"
+                    animate={{ strokeDashoffset: [282, 0] }}
+                    transition={{ duration: 4.5, ease: "linear", repeat: Infinity, delay: 0.6 }}
+                    opacity={0.85}
+                  />
+                  <motion.path
+                    d="M 1120 234 C 1295 248, 1315 390, 1460 425"
+                    strokeDasharray="24 270"
+                    animate={{ strokeDashoffset: [294, 0] }}
+                    transition={{ duration: 4.8, ease: "linear", repeat: Infinity, delay: 1.8 }}
+                    opacity={0.8}
+                  />
+                </g>
+              )}
+            </svg>
+          </div>
+
+          {/* Recuadro oscuro principal */}
+          <div className="relative z-10 mx-auto max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-[#0B101B]/90 shadow-[0_30px_90px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+            {/* Barra superior */}
+            <div className="flex items-center justify-start border-b border-white/10 bg-[#080C15]/80 px-5 py-3.5 sm:px-6">
+              <span className="font-mono text-[11px] tracking-wider text-slate-400 sm:text-xs">
+                KWS CLIENT PATHWAY // TU CAMINO A LA SOLUCIÓN
+              </span>
+            </div>
+
+            {/* Lienzo principal balanceado para entrar en una sola pantalla de escritorio */}
+            <div className="relative px-4 pt-4 pb-5 sm:px-6 sm:pt-6 sm:pb-6">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,176,116,0.08)_0%,rgba(0,56,101,0.08)_50%,transparent_75%)] blur-2xl"
+              />
+
+              {/* ====== VISTA DESKTOP (md+): 5 Nodos + Lazo Curvo Dinámico + Único Globo Descriptivo ====== */}
+              <div className="relative hidden md:block">
+                {/* Zona superior: 5 nodos horizontales y lazos SVG hacia el globo inferior */}
+                <div className="relative h-[186px] w-full">
+                  <svg
+                    viewBox="0 0 960 186"
+                    fill="none"
+                    preserveAspectRatio="none"
+                    className="pointer-events-none absolute inset-0 size-full"
                   >
-                    <ChevronDown className="size-3.5" aria-hidden="true" />
-                  </span>
+                    <defs>
+                      <linearGradient id="kwsPathActive" x1="96" y1="54" x2="864" y2="54" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stopColor="#0A4D8C" />
+                        <stop offset="48%" stopColor="#08848A" />
+                        <stop offset="100%" stopColor="#00B074" />
+                      </linearGradient>
+                      <linearGradient id="kwsDropGrad" x1="480" y1="120" x2="480" y2="182" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stopColor="#0A4D8C" />
+                        <stop offset="50%" stopColor="#08848A" />
+                        <stop offset="100%" stopColor="#00B074" />
+                      </linearGradient>
+                      <filter id="kwsPathGlow" x="-10%" y="-35%" width="120%" height="170%">
+                        <feGaussianBlur stdDeviation="3.5" result="blur" />
+                        <feMerge>
+                          <feMergeNode in="blur" />
+                          <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                      </filter>
+                    </defs>
+
+                    {/* Pistas base horizontales entre los 5 nodos (y = 54) */}
+                    <g stroke="rgba(255,255,255,0.08)" strokeWidth="4" strokeLinecap="round">
+                      <path d="M 128 54 L 256 54" />
+                      <path d="M 320 54 L 448 54" />
+                      <path d="M 512 54 L 640 54" />
+                      <path d="M 704 54 L 832 54" />
+                    </g>
+
+                    {/* Lazos horizontales iluminados por el progreso del slider */}
+                    <g
+                      stroke="url(#kwsPathActive)"
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                      filter="url(#kwsPathGlow)"
+                    >
+                      <path
+                        d="M 128 54 L 256 54"
+                        pathLength={1}
+                        strokeDasharray="1"
+                        strokeDashoffset={1 - seg12}
+                        opacity={seg12 > 0.01 ? 1 : 0}
+                      />
+                      <path
+                        d="M 320 54 L 448 54"
+                        pathLength={1}
+                        strokeDasharray="1"
+                        strokeDashoffset={1 - seg23}
+                        opacity={seg23 > 0.01 ? 1 : 0}
+                      />
+                      <path
+                        d="M 512 54 L 640 54"
+                        pathLength={1}
+                        strokeDasharray="1"
+                        strokeDashoffset={1 - seg34}
+                        opacity={seg34 > 0.01 ? 1 : 0}
+                      />
+                      <path
+                        d="M 704 54 L 832 54"
+                        pathLength={1}
+                        strokeDasharray="1"
+                        strokeDashoffset={1 - seg45}
+                        opacity={seg45 > 0.01 ? 1 : 0}
+                      />
+                    </g>
+
+                    {/* Lazo curvo iluminado que enlaza dinámicamente el paso activo con el globo descriptivo */}
+                    <g filter="url(#kwsPathGlow)">
+                      <path
+                        d={activeConnectorPath}
+                        stroke="url(#kwsDropGrad)"
+                        strokeWidth="6"
+                        strokeOpacity="0.28"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d={activeConnectorPath}
+                        stroke="url(#kwsDropGrad)"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                      />
+                    </g>
+
+                    {/* Destellos luminosos recorriendo los lazos activos */}
+                    {!prefersReducedMotion && (
+                      <g stroke="#a7f3d0" strokeWidth="2.2" strokeLinecap="round">
+                        {seg12 > 0.2 && (
+                          <motion.path
+                            d="M 128 54 L 256 54"
+                            strokeDasharray="14 120"
+                            animate={{ strokeDashoffset: [134, 0] }}
+                            transition={{ duration: 1.4, ease: "linear", repeat: Infinity }}
+                          />
+                        )}
+                        {seg23 > 0.2 && (
+                          <motion.path
+                            d="M 320 54 L 448 54"
+                            strokeDasharray="14 120"
+                            animate={{ strokeDashoffset: [134, 0] }}
+                            transition={{ duration: 1.4, ease: "linear", repeat: Infinity }}
+                          />
+                        )}
+                        {seg34 > 0.2 && (
+                          <motion.path
+                            d="M 512 54 L 640 54"
+                            strokeDasharray="14 120"
+                            animate={{ strokeDashoffset: [134, 0] }}
+                            transition={{ duration: 1.4, ease: "linear", repeat: Infinity }}
+                          />
+                        )}
+                        {seg45 > 0.2 && (
+                          <motion.path
+                            d="M 704 54 L 832 54"
+                            strokeDasharray="14 120"
+                            animate={{ strokeDashoffset: [134, 0] }}
+                            transition={{ duration: 1.4, ease: "linear", repeat: Infinity }}
+                          />
+                        )}
+                        <motion.path
+                          key={`drop-pulse-${activeNodeIdx}`}
+                          d={activeConnectorPath}
+                          strokeDasharray="16 260"
+                          animate={{ strokeDashoffset: [276, 0] }}
+                          transition={{ duration: 1.8, ease: "linear", repeat: Infinity }}
+                        />
+                      </g>
+                    )}
+
+                    {/* Punto conector luminoso llegando al borde superior del globo descriptivo */}
+                    <circle cx="480" cy="178" r="4" fill="#00B074" />
+                    <circle cx="480" cy="178" r="7.5" fill="#00B074" fillOpacity="0.22" />
+                  </svg>
+
+                  {/* 5 Nodos Horizontales Clicables (ícono + título limpio, centrados en y = 54px -> top-[26px]) */}
+                  {PROCESS_STAGES.map((stage, idx) => {
+                    const Icon = stage.icon
+                    const isCurrent = idx === activeNodeIdx
+                    const isPassed = idx < activeNodeIdx
+
+                    return (
+                      <button
+                        key={stage.id}
+                        type="button"
+                        onClick={() => handleNodeSelect(idx)}
+                        style={{ left: `${NODE_X_PERCENTS[idx]}%` }}
+                        className="group absolute top-[26px] z-20 flex w-[144px] -translate-x-1/2 flex-col items-center text-center focus:outline-none cursor-pointer"
+                      >
+                        <div
+                          className={cn(
+                            "relative flex size-14 items-center justify-center rounded-xl border bg-[#111827] transition-all duration-300",
+                            isCurrent
+                              ? "scale-105 border-[#00B074] text-[#00B074] shadow-[0_0_26px_rgba(0,176,116,0.35)]"
+                              : isPassed
+                                ? "border-[#00B074]/45 text-emerald-300 shadow-[0_0_12px_rgba(0,176,116,0.12)]"
+                                : "border-white/10 text-slate-400 group-hover:border-white/25 group-hover:text-slate-200"
+                          )}
+                        >
+                          {isCurrent && (
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute -inset-1 rounded-[14px] border border-[#00B074]/35 animate-pulse"
+                            />
+                          )}
+                          <Icon className="size-6" />
+                        </div>
+
+                        <span
+                          className={cn(
+                            "mt-2.5 text-xs font-medium leading-tight transition-colors duration-200",
+                            isCurrent
+                              ? "text-white"
+                              : isPassed
+                                ? "text-slate-200"
+                                : "text-slate-400 group-hover:text-slate-200"
+                          )}
+                        >
+                          {stage.label}
+                        </span>
+                      </button>
+                    )
+                  })}
                 </div>
 
-                {/* Smooth Expandable Content */}
-                <div
-                  className="grid transition-all duration-300 ease-in-out"
-                  style={{
-                    gridTemplateRows: isActive ? "1fr" : "0fr",
-                    opacity: isActive ? 1 : 0,
-                  }}
-                >
-                  <div className="overflow-hidden">
-                    <div className="border-t border-border/70 p-6">
-                      {/* Description */}
-                      <p className="pl-0 sm:pl-14 text-pretty text-sm font-normal leading-relaxed text-muted-foreground/90">
-                        {service.description}
+                {/* Único Globo Descriptivo Limpio conectado dinámicamente al paso activo */}
+                <div className="relative z-20 mx-auto -mt-1 max-w-2xl rounded-xl border border-[#00B074]/30 bg-[#0F1624]/95 px-6 py-5 shadow-[0_14px_40px_rgba(0,0,0,0.45),0_0_24px_rgba(0,176,116,0.08)]">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={activeStage.id}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.2, ease: "easeOut" }}
+                      className="text-center"
+                    >
+                      <div className="mb-2 flex items-center justify-center gap-2">
+                        <span className="font-mono text-xs font-medium text-[#00B074]">
+                          0{activeStage.id}
+                        </span>
+                        <span className="text-white/20">·</span>
+                        <h3 className="text-base font-medium tracking-tight text-white">
+                          {activeStage.label}
+                        </h3>
+                      </div>
+                      <p className="text-sm leading-relaxed text-slate-300">
+                        {activeStage.description}
                       </p>
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+              </div>
 
-                      {/* Key Points */}
-                      <ul className="mt-5 space-y-3.5 pl-0 sm:pl-14">
-                        {service.points.map((point) => (
-                          <li
-                            key={point.title}
-                            className="group/item flex items-start gap-3 text-pretty"
+              {/* ====== VISTA MOBILE (< md): Flujo Vertical Limpio + Único Globo Descriptivo ====== */}
+              <div className="flex flex-col gap-3 md:hidden">
+                <div className="relative pl-1">
+                  {PROCESS_STAGES.map((stage, idx) => {
+                    const Icon = stage.icon
+                    const isCurrent = idx === activeNodeIdx
+                    const isPassed = idx < activeNodeIdx
+                    const isLast = idx === PROCESS_STAGES.length - 1
+
+                    return (
+                      <div key={`mob-stage-${stage.id}`} className="relative flex items-start gap-3">
+                        {!isLast && (
+                          <div
+                            aria-hidden="true"
+                            className="absolute left-4.5 top-9 bottom-0 w-0.5 -translate-x-1/2 bg-white/10"
                           >
-                            <span className="mt-2 size-1.5 shrink-0 rounded-[1px] bg-primary transition-transform duration-200 group-hover/item:scale-125" />
-                            <div className="text-sm leading-relaxed">
-                              <span className="font-medium text-foreground">
-                                {point.title}:{" "}
-                              </span>
-                              <span className="text-muted-foreground/80">
-                                {point.detail}
-                              </span>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
+                            <div
+                              className="w-full bg-gradient-to-b from-[#0A4D8C] to-[#00B074] transition-all duration-300"
+                              style={{
+                                height: isPassed ? "100%" : isCurrent ? "55%" : "0%",
+                              }}
+                            />
+                          </div>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => handleNodeSelect(idx)}
+                          className={cn(
+                            "relative z-10 flex size-9 shrink-0 items-center justify-center rounded-xl border bg-[#111827] transition-all duration-300",
+                            isCurrent
+                              ? "border-[#00B074] text-[#00B074] shadow-[0_0_18px_rgba(0,176,116,0.3)]"
+                              : isPassed
+                                ? "border-[#00B074]/45 text-emerald-300"
+                                : "border-white/10 text-slate-400"
+                          )}
+                        >
+                          <Icon className="size-4" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleNodeSelect(idx)}
+                          className={cn(
+                            "mb-1.5 flex-1 rounded-xl border px-3 py-2 text-left transition-colors duration-200",
+                            isCurrent
+                              ? "border-[#00B074]/45 bg-[#111827]/95"
+                              : "border-white/10 bg-[#0F1624]/60"
+                          )}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={cn("text-xs font-medium", isCurrent ? "text-white" : "text-slate-300")}>
+                              {stage.label}
+                            </span>
+                            <span className="font-mono text-[10px] text-[#00B074]">
+                              0{idx + 1}
+                            </span>
+                          </div>
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {/* Único Globo Descriptivo Mobile */}
+                <div className="rounded-xl border border-[#00B074]/30 bg-[#0F1624] p-3.5">
+                  <div className="mb-1 flex items-center gap-2">
+                    <span className="font-mono text-xs font-medium text-[#00B074]">
+                      0{activeStage.id}
+                    </span>
+                    <span className="text-white/20">·</span>
+                    <h3 className="text-sm font-medium text-white">
+                      {activeStage.label}
+                    </h3>
+                  </div>
+                  <p className="text-xs leading-relaxed text-slate-300">
+                    {activeStage.description}
+                  </p>
+                </div>
+              </div>
+
+              {/* Slider Interactivo Real en Píldora Flotante */}
+              <div className="mt-4 sm:mt-5 flex justify-center">
+                <div className="w-full max-w-[360px] rounded-full border border-white/10 bg-[#0F1624] px-5 py-3 shadow-xl">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="flex-1 text-center font-mono text-[11px] text-slate-300">
+                      ← Desliza para recorrer el proceso →
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsAutoPlaying((v) => !v)}
+                      aria-label={isAutoPlaying ? "Pausar recorrido automático" : "Reanudar recorrido automático"}
+                      title={isAutoPlaying ? "Pausar recorrido" : "Reanudar recorrido"}
+                      className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-400 transition-colors hover:border-[#00B074]/50 hover:text-[#00B074] cursor-pointer"
+                    >
+                      {isAutoPlaying ? <Pause className="size-2.5" /> : <Play className="size-2.5" />}
+                    </button>
+                  </div>
+
+                  {/* Barra customizada en degradado #003865 -> #00B074 + manejador circular con halo esmeralda */}
+                  <div className="relative flex h-5 items-center">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#003865] via-[#067a7e] to-[#00B074]"
+                        style={{ width: `${progress}%` }}
+                      />
                     </div>
+
+                    <div
+                      aria-hidden="true"
+                      style={{ left: `${progress}%` }}
+                      className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+                    >
+                      <span className="flex size-4 items-center justify-center rounded-full border-2 border-[#00B074] bg-white shadow-[0_0_14px_rgba(0,176,116,0.85)]">
+                        <span className="size-1.5 rounded-full bg-[#00B074]" />
+                      </span>
+                    </div>
+
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={Math.round(progress)}
+                      aria-label="Recorrer las 5 etapas del proceso de trabajo"
+                      onPointerDown={() => setIsAutoPlaying(false)}
+                      onChange={(e) => handleSliderChange(Number(e.target.value))}
+                      className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
+                    />
                   </div>
                 </div>
-              </article>
-            )
-          })}
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </motion.div>
     </section>
   )
 }
+
+export default Services
