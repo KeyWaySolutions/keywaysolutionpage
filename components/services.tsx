@@ -3,21 +3,11 @@
 import { useEffect, useRef, useState } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import {
-  FileInput,
-  Cpu,
-  BrainCircuit,
-  GitBranch,
-  Database,
-  Megaphone,
-  Globe,
-  ShoppingCart,
-  ShieldCheck,
+  MessageSquare,
+  Compass,
+  Code2,
+  Rocket,
   TrendingUp,
-  Building2,
-  Server,
-  Sliders,
-  RefreshCw,
-  BarChart3,
   ArrowRight,
   Play,
   Pause,
@@ -27,11 +17,17 @@ import { cn } from "@/lib/utils"
 
 type TabId = "web" | "ai" | "erp"
 
-interface PathwayNode {
+interface ProcessStage {
+  id: number
   label: string
-  shortLabel: string
+  subtitle: string
   icon: LucideIcon
+  stageTag: string
+  bullets: string[]
+  cliCommandBase: string
+  cliCommandFlag: string
   cliStatus: string
+  highlightStatus?: boolean
 }
 
 interface CommercialCard {
@@ -43,57 +39,105 @@ interface TabConfig {
   id: TabId
   tabLabel: string
   shortTabLabel: string
-  nodes: [PathwayNode, PathwayNode, PathwayNode, PathwayNode, PathwayNode]
-  metrics: string[]
-  cliCommandBase: string
-  cliCommandHighlight: string
+  growthBullets: [string, string, string]
   commercialCards: [CommercialCard, CommercialCard, CommercialCard]
 }
+
+const PROCESS_STAGES: [
+  ProcessStage,
+  ProcessStage,
+  ProcessStage,
+  ProcessStage,
+  ProcessStage,
+] = [
+  {
+    id: 1,
+    label: "Nos reunimos",
+    subtitle: "Diagnóstico inicial",
+    icon: MessageSquare,
+    stageTag: "ETAPA 01 · ESCUCHA ACTIVA",
+    bullets: [
+      "Reunión de 30 min sin costo",
+      "Entendemos tus procesos y dolores reales",
+      "Identificamos oportunidades de mejora",
+    ],
+    cliCommandBase: "kws reunion",
+    cliCommandFlag: "--escuchar-negocio",
+    cliStatus: "En charla...",
+  },
+  {
+    id: 2,
+    label: "Planteamos el plan",
+    subtitle: "Alcance y hoja de ruta",
+    icon: Compass,
+    stageTag: "ETAPA 02 · ARQUITECTURA CLARA",
+    bullets: [
+      "Propuesta con tiempos y costos cerrados",
+      "Prototipo visual antes de programar",
+      "Cero letra chica ni sorpresas",
+    ],
+    cliCommandBase: "kws plan --alcance=claro",
+    cliCommandFlag: "--sin-sorpresas",
+    cliStatus: "Hoja de ruta lista",
+  },
+  {
+    id: 3,
+    label: "Construimos juntos",
+    subtitle: "Avances semanales",
+    icon: Code2,
+    stageTag: "ETAPA 03 · DESARROLLO TRANSPARENTE",
+    bullets: [
+      "Demos semanales navegables",
+      "Feedback directo con el equipo técnico",
+      "Ingeniería limpia y escalable",
+    ],
+    cliCommandBase: "kws build --demos-semanales",
+    cliCommandFlag: "--feedback",
+    cliStatus: "En desarrollo...",
+  },
+  {
+    id: 4,
+    label: "Entregamos tu solución",
+    subtitle: "Lanzamiento y soporte",
+    icon: Rocket,
+    stageTag: "ETAPA 04 · PUESTA EN MARCHA",
+    bullets: [
+      "Despliegue seguro en producción",
+      "Capacitación práctica para tu equipo",
+      "Acompañamiento post-lanzamiento",
+    ],
+    cliCommandBase: "kws deploy --capacitacion",
+    cliCommandFlag: "--soporte",
+    cliStatus: "Online",
+  },
+  {
+    id: 5,
+    label: "Tu negocio crece",
+    subtitle: "Resultados y escala",
+    icon: TrendingUp,
+    stageTag: "ETAPA 05 · RESULTADOS Y ESCALA",
+    bullets: [
+      "Horas repetitivas ahorradas cada semana",
+      "Respuestas y procesos autónomos 24/7",
+      "Equipos enfocados en vender",
+    ],
+    cliCommandBase: "kws negocio --escalar",
+    cliCommandFlag: "--resultados-reales",
+    cliStatus: "--creciendo",
+    highlightStatus: true,
+  },
+]
 
 const TABS: TabConfig[] = [
   {
     id: "web",
-    tabLabel: "[ 01 // Soluciones Web ]",
+    tabLabel: "[ 01 // Desarrollo Web ]",
     shortTabLabel: "01 // Web",
-    nodes: [
-      {
-        label: "Tráfico & Ads",
-        shortLabel: "Tráfico & Ads",
-        icon: Megaphone,
-        cliStatus: "Routing Ads Traffic...",
-      },
-      {
-        label: "Landing / Web Edge",
-        shortLabel: "Web Edge",
-        icon: Globe,
-        cliStatus: "Rendering Edge SSR...",
-      },
-      {
-        label: "Catálogo & Checkout",
-        shortLabel: "Checkout",
-        icon: ShoppingCart,
-        cliStatus: "Syncing Cart & Catalog...",
-      },
-      {
-        label: "Pasarela Segura",
-        shortLabel: "Pasarela",
-        icon: ShieldCheck,
-        cliStatus: "Validating Payment TLS...",
-      },
-      {
-        label: "Conversión & Stock",
-        shortLabel: "Conversión",
-        icon: TrendingUp,
-        cliStatus: "--optimized",
-      },
+    growthBullets: [
+      "Captación de clientes 24/7",
+      "Mayor conversión en campañas",
+      "Marca sólida y profesional",
     ],
-    metrics: [
-      "Conversión: +210%",
-      "Uptime: 99.98%",
-      "Carga inicial: <0.8s",
-    ],
-    cliCommandBase: "kws-web-deploy --edge",
-    cliCommandHighlight: "--optimized",
     commercialCards: [
       {
         title: "Landing Page",
@@ -116,45 +160,11 @@ const TABS: TabConfig[] = [
     id: "ai",
     tabLabel: "[ 02 // Automatización & IA ]",
     shortTabLabel: "02 // IA",
-    nodes: [
-      {
-        label: "Entrada de Datos",
-        shortLabel: "Entrada",
-        icon: FileInput,
-        cliStatus: "Ingesting...",
-      },
-      {
-        label: "Motor de Procesamiento .NET",
-        shortLabel: "Motor .NET",
-        icon: Cpu,
-        cliStatus: "Processing .NET...",
-      },
-      {
-        label: "AI Orchestration (RAG)",
-        shortLabel: "AI RAG",
-        icon: BrainCircuit,
-        cliStatus: "RAG Reasoning...",
-      },
-      {
-        label: "Flujo de Acción Autónomo",
-        shortLabel: "Acción Auto",
-        icon: GitBranch,
-        cliStatus: "Executing Action...",
-      },
-      {
-        label: "Core DB & ERP",
-        shortLabel: "Core DB",
-        icon: Database,
-        cliStatus: "--success",
-      },
+    growthBullets: [
+      "Horas repetitivas ahorradas cada semana",
+      "Respuestas y procesos autónomos 24/7",
+      "Equipos enfocados en vender",
     ],
-    metrics: [
-      "Eficiencia: +340%",
-      "1.2M Eventos/día",
-      "Tiempo de respuesta: 14ms",
-    ],
-    cliCommandBase: "kws-ai-agent --exec",
-    cliCommandHighlight: "--success",
     commercialCards: [
       {
         title: "Agentes Autónomos & RAG",
@@ -177,45 +187,11 @@ const TABS: TabConfig[] = [
     id: "erp",
     tabLabel: "[ 03 // Sistemas ERP/CRM ]",
     shortTabLabel: "03 // ERP/CRM",
-    nodes: [
-      {
-        label: "Áreas Operativas",
-        shortLabel: "Operaciones",
-        icon: Building2,
-        cliStatus: "Collecting Ops Inputs...",
-      },
-      {
-        label: "API Core .NET",
-        shortLabel: "API .NET",
-        icon: Server,
-        cliStatus: "Validating API Core...",
-      },
-      {
-        label: "Reglas de Negocio",
-        shortLabel: "Reglas",
-        icon: Sliders,
-        cliStatus: "Applying Business Rules...",
-      },
-      {
-        label: "Sincronización Real-Time",
-        shortLabel: "Sync Live",
-        icon: RefreshCw,
-        cliStatus: "Broadcasting Real-Time...",
-      },
-      {
-        label: "SQL Server & BI",
-        shortLabel: "SQL & BI",
-        icon: BarChart3,
-        cliStatus: "--verified",
-      },
+    growthBullets: [
+      "Adiós al caos de planillas sueltas",
+      "Control total de stock y operación",
+      "Decisiones basadas en datos reales",
     ],
-    metrics: [
-      "Errores manuales: -92%",
-      "Procesos unificados: 100%",
-      "Trazabilidad: Real-Time",
-    ],
-    cliCommandBase: "kws-erp-sync --nodes=all",
-    cliCommandHighlight: "--verified",
     commercialCards: [
       {
         title: "Gestión a Medida sin Planillas",
@@ -236,7 +212,7 @@ const TABS: TabConfig[] = [
   },
 ]
 
-// Posiciones X (en viewBox 0..960) de los 5 nodos horizontales en Desktop
+// Posiciones X (en porcentaje sobre viewBox 0..960) de los 5 nodos horizontales en Desktop
 const NODE_X_PERCENTS = [9.5, 28, 50, 71, 90.5]
 
 function clamp(v: number, min: number, max: number) {
@@ -256,13 +232,20 @@ export function Services() {
   const prefersReducedMotion = Boolean(useReducedMotion())
 
   const [activeTab, setActiveTab] = useState<TabId>("ai")
-  const [progress, setProgress] = useState<number>(52)
+  const [progress, setProgress] = useState<number>(30)
   const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(true)
   const [isInView, setIsInView] = useState<boolean>(false)
 
   const currentTab = TABS.find((t) => t.id === activeTab) ?? TABS[1]
   const activeNodeIdx = getActiveNodeIndex(progress)
-  const activeNode = currentTab.nodes[activeNodeIdx]
+  const activeStage = PROCESS_STAGES[activeNodeIdx]
+
+  // En el Paso 5 ("Tu negocio crece"), los bullets se adaptan a la pestaña elegida
+  const activeBullets =
+    activeNodeIdx === 4 ? currentTab.growthBullets : activeStage.bullets
+
+  // Progreso visual del mini gráfico ascendente según etapa activa (0.2 -> 1.0)
+  const stageChartProgress = (activeNodeIdx + 1) / 5
 
   // Observar visibilidad para activar el auto-play solo cuando la sección está en pantalla
   useEffect(() => {
@@ -293,14 +276,14 @@ export function Services() {
       setProgress((prev) => {
         if (prev >= 100) {
           holdTimer += dt
-          if (holdTimer >= 1.1) {
+          if (holdTimer >= 1.4) {
             holdTimer = 0
             return 0
           }
           return 100
         }
-        // Recorre 0 -> 100 en ~8.5 segundos
-        return Math.min(prev + dt * 11.8, 100)
+        // Recorre las 5 etapas con ritmo cómodo para leer cada tarjeta (~10s por ciclo)
+        return Math.min(prev + dt * 10, 100)
       })
 
       rafId = requestAnimationFrame(tick)
@@ -323,9 +306,6 @@ export function Services() {
 
   const handleTabChange = (tabId: TabId) => {
     setActiveTab(tabId)
-    if (isAutoPlaying) {
-      setProgress(12)
-    }
   }
 
   // Progreso normalizado (0..1) por cada segmento del grafo
@@ -333,15 +313,15 @@ export function Services() {
   const seg23 = clamp((progress - 22) / 26, 0, 1)
   const seg34 = clamp((progress - 48) / 25, 0, 1)
   const seg45 = clamp((progress - 72) / 24, 0, 1)
-  const branchProgress = clamp((progress - 24) / 48, 0, 1)
+  const branchProgress = clamp((progress - 12) / 48, 0.18, 1)
 
-  const isCompleted = progress >= 80
+  const isCompleted = activeNodeIdx === 4
 
   return (
     <section
-      id="servicios"
+      id="proceso"
       ref={sectionRef}
-      className="relative overflow-hidden bg-[#06080d] py-24 sm:py-32 text-white"
+      className="relative overflow-hidden bg-[#06080d] pt-28 pb-24 text-white scroll-mt-16 md:pt-32"
     >
       {/* Grilla arquitectónica de puntos ultra sutil sobre #06080d */}
       <div
@@ -356,20 +336,20 @@ export function Services() {
       />
 
       <div className="relative z-10 mx-auto max-w-[1300px] px-4 sm:px-6">
-        {/* 1. Encabezado sobrio y centrado */}
-        <div className="mx-auto mb-14 max-w-3xl text-center sm:mb-16">
+        {/* Encabezado sobrio y centrado con aire suficiente debajo del Navbar fijo */}
+        <div className="mx-auto mb-12 max-w-3xl text-center sm:mb-14">
           <span className="inline-block font-mono text-xs font-medium uppercase tracking-[0.2em] text-[#00B074]">
-            02 // ARQUITECTURA DE SOLUCIONES
+            01 // CÓMO TRABAJAMOS
           </span>
           <h2 className="mt-3 text-balance text-3xl font-medium tracking-tight text-white sm:text-4xl md:text-5xl">
-            Ingeniería diseñada para escalar tu operación.
+            Del diagnóstico al crecimiento, sin fricción.
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-pretty text-sm leading-relaxed text-slate-400 sm:text-base">
-            Explora cómo diseñamos y conectamos cada capa de tu ecosistema digital.
+            Un proceso transparente diseñado para que veas resultados reales desde la primera semana.
           </p>
         </div>
 
-        {/* 2. Zona del Engine + Conductos Animados Externos (Background Flow) */}
+        {/* Zona del KWS Client Pathway + Conductos Animados Externos (Background Flow) */}
         <div className="relative mx-auto max-w-6xl">
           {/* Conductos SVG orgánicos tipo fibra óptica fluyendo por detrás hacia ambos costados */}
           <div
@@ -514,12 +494,12 @@ export function Services() {
             </svg>
           </div>
 
-          {/* Ventana Principal del KWS Pathway Engine */}
+          {/* Ventana Principal del KWS Client Pathway */}
           <div className="relative z-10 mx-auto max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-[#0B101B]/90 shadow-[0_30px_90px_rgba(0,0,0,0.65)] backdrop-blur-xl">
             {/* Barra superior técnica */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#080C15]/80 px-5 py-3.5 sm:px-6">
               <span className="font-mono text-[11px] tracking-wider text-slate-400 sm:text-xs">
-                KWS PATHWAY ENGINE // LIVE RUNTIME v3.0
+                KWS CLIENT PATHWAY // TU CAMINO A LA SOLUCIÓN
               </span>
 
               <div className="flex items-center gap-2 font-mono text-[11px] tracking-wider text-[#00B074]">
@@ -527,14 +507,14 @@ export function Services() {
                   <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#00B074]/60" />
                   <span className="relative inline-flex size-1.5 rounded-full bg-[#00B074]" />
                 </span>
-                <span>SYSTEM READY</span>
+                <span>PROCESO ACTIVO</span>
               </div>
             </div>
 
-            {/* Navegación por 3 Pestañas (Tabs) */}
+            {/* Navegación por 3 Pestañas (Selector de tipo de proyecto) */}
             <div
               role="tablist"
-              aria-label="Categorías de arquitectura KWS"
+              aria-label="Tipo de proyecto KeyWay Solutions"
               className="grid grid-cols-3 border-b border-white/10 bg-[#0A0F1A]/70 px-2 sm:flex sm:items-center sm:justify-center sm:gap-8 sm:px-6"
             >
               {TABS.map((tab) => {
@@ -568,7 +548,7 @@ export function Services() {
               })}
             </div>
 
-            {/* 3. Lienzo del Grafo Interactivo */}
+            {/* Lienzo del Grafo Interactivo */}
             <div className="relative px-4 pt-6 pb-7 sm:px-6 sm:pt-7 sm:pb-8">
               {/* Sutil resplandor radial interno detrás del flujo */}
               <div
@@ -577,21 +557,21 @@ export function Services() {
               />
 
               {/* ====== VISTA DESKTOP (md+): Grafo Horizontal con Ramificaciones Superior e Inferior ====== */}
-              <div className="relative hidden md:block h-[390px] w-full">
-                {/* Rutas SVG animadas conectando los 5 nodos + rama superior (métricas) + rama inferior (CLI) */}
+              <div className="relative hidden md:block h-[420px] w-full">
+                {/* Rutas SVG animadas conectando los 5 nodos + rama superior (etapa) + rama inferior (CLI) */}
                 <svg
-                  viewBox="0 0 960 390"
+                  viewBox="0 0 960 420"
                   fill="none"
                   preserveAspectRatio="none"
                   className="pointer-events-none absolute inset-0 size-full"
                 >
                   <defs>
-                    <linearGradient id="kwsPathActive" x1="80" y1="195" x2="880" y2="195" gradientUnits="userSpaceOnUse">
+                    <linearGradient id="kwsPathActive" x1="80" y1="210" x2="880" y2="210" gradientUnits="userSpaceOnUse">
                       <stop offset="0%" stopColor="#0A4D8C" />
                       <stop offset="45%" stopColor="#08848A" />
                       <stop offset="100%" stopColor="#00B074" />
                     </linearGradient>
-                    <linearGradient id="kwsBranchGrad" x1="268" y1="195" x2="555" y2="76" gradientUnits="userSpaceOnUse">
+                    <linearGradient id="kwsBranchGrad" x1="268" y1="210" x2="575" y2="68" gradientUnits="userSpaceOnUse">
                       <stop offset="0%" stopColor="#0A4D8C" />
                       <stop offset="55%" stopColor="#08848A" />
                       <stop offset="100%" stopColor="#00B074" />
@@ -607,14 +587,14 @@ export function Services() {
 
                   {/* Pistas base sutiles */}
                   <g stroke="rgba(255,255,255,0.08)" strokeWidth="4" strokeLinecap="round">
-                    <path d="M 122 195 L 236 195" />
-                    <path d="M 300 195 L 448 195" />
-                    <path d="M 512 195 L 650 195" />
-                    <path d="M 714 195 L 838 195" />
-                    {/* Rama superior hacia Tarjeta de Métricas */}
-                    <path d="M 294 195 C 380 195, 395 62, 594 62" />
-                    {/* Rama inferior hacia Mini Terminal CLI */}
-                    <path d="M 294 195 C 380 195, 395 330, 594 330" />
+                    <path d="M 122 210 L 236 210" />
+                    <path d="M 300 210 L 448 210" />
+                    <path d="M 512 210 L 650 210" />
+                    <path d="M 714 210 L 838 210" />
+                    {/* Rama superior hacia Tarjeta de Etapa */}
+                    <path d="M 294 210 C 378 210, 392 68, 574 68" />
+                    {/* Rama inferior hacia Mini Consola CLI */}
+                    <path d="M 294 210 C 378 210, 392 354, 574 354" />
                   </g>
 
                   {/* Rutas luminosas activadas dinámicamente por el progreso del slider */}
@@ -625,28 +605,28 @@ export function Services() {
                     filter="url(#kwsPathGlow)"
                   >
                     <path
-                      d="M 122 195 L 236 195"
+                      d="M 122 210 L 236 210"
                       pathLength={1}
                       strokeDasharray="1"
                       strokeDashoffset={1 - seg12}
                       opacity={seg12 > 0.01 ? 1 : 0}
                     />
                     <path
-                      d="M 300 195 L 448 195"
+                      d="M 300 210 L 448 210"
                       pathLength={1}
                       strokeDasharray="1"
                       strokeDashoffset={1 - seg23}
                       opacity={seg23 > 0.01 ? 1 : 0}
                     />
                     <path
-                      d="M 512 195 L 650 195"
+                      d="M 512 210 L 650 210"
                       pathLength={1}
                       strokeDasharray="1"
                       strokeDashoffset={1 - seg34}
                       opacity={seg34 > 0.01 ? 1 : 0}
                     />
                     <path
-                      d="M 714 195 L 838 195"
+                      d="M 714 210 L 838 210"
                       pathLength={1}
                       strokeDasharray="1"
                       strokeDashoffset={1 - seg45}
@@ -654,7 +634,7 @@ export function Services() {
                     />
                   </g>
 
-                  {/* Ramificaciones superior e inferior activadas desde el Nodo 2 */}
+                  {/* Ramificaciones superior e inferior */}
                   <g
                     stroke="url(#kwsBranchGrad)"
                     strokeWidth="4"
@@ -662,18 +642,18 @@ export function Services() {
                     filter="url(#kwsPathGlow)"
                   >
                     <path
-                      d="M 294 195 C 380 195, 395 62, 594 62"
+                      d="M 294 210 C 378 210, 392 68, 574 68"
                       pathLength={1}
                       strokeDasharray="1"
                       strokeDashoffset={1 - branchProgress}
-                      opacity={branchProgress > 0.01 ? 0.95 : 0}
+                      opacity={0.95}
                     />
                     <path
-                      d="M 294 195 C 380 195, 395 330, 594 330"
+                      d="M 294 210 C 378 210, 392 354, 574 354"
                       pathLength={1}
                       strokeDasharray="1"
                       strokeDashoffset={1 - branchProgress}
-                      opacity={branchProgress > 0.01 ? 0.95 : 0}
+                      opacity={0.95}
                     />
                   </g>
 
@@ -682,7 +662,7 @@ export function Services() {
                     <g stroke="#a7f3d0" strokeWidth="2.2" strokeLinecap="round">
                       {seg12 > 0.2 && (
                         <motion.path
-                          d="M 122 195 L 236 195"
+                          d="M 122 210 L 236 210"
                           strokeDasharray="14 110"
                           animate={{ strokeDashoffset: [124, 0] }}
                           transition={{ duration: 1.4, ease: "linear", repeat: Infinity }}
@@ -690,7 +670,7 @@ export function Services() {
                       )}
                       {seg23 > 0.2 && (
                         <motion.path
-                          d="M 300 195 L 448 195"
+                          d="M 300 210 L 448 210"
                           strokeDasharray="14 140"
                           animate={{ strokeDashoffset: [154, 0] }}
                           transition={{ duration: 1.5, ease: "linear", repeat: Infinity }}
@@ -698,7 +678,7 @@ export function Services() {
                       )}
                       {seg34 > 0.2 && (
                         <motion.path
-                          d="M 512 195 L 650 195"
+                          d="M 512 210 L 650 210"
                           strokeDasharray="14 130"
                           animate={{ strokeDashoffset: [144, 0] }}
                           transition={{ duration: 1.5, ease: "linear", repeat: Infinity }}
@@ -706,22 +686,22 @@ export function Services() {
                       )}
                       {seg45 > 0.2 && (
                         <motion.path
-                          d="M 714 195 L 838 195"
+                          d="M 714 210 L 838 210"
                           strokeDasharray="14 120"
                           animate={{ strokeDashoffset: [134, 0] }}
                           transition={{ duration: 1.4, ease: "linear", repeat: Infinity }}
                         />
                       )}
-                      {branchProgress > 0.35 && (
+                      {branchProgress > 0.25 && (
                         <>
                           <motion.path
-                            d="M 294 195 C 380 195, 395 62, 594 62"
+                            d="M 294 210 C 378 210, 392 68, 574 68"
                             strokeDasharray="16 280"
                             animate={{ strokeDashoffset: [296, 0] }}
                             transition={{ duration: 2.2, ease: "linear", repeat: Infinity }}
                           />
                           <motion.path
-                            d="M 294 195 C 380 195, 395 330, 594 330"
+                            d="M 294 210 C 378 210, 392 354, 574 354"
                             strokeDasharray="16 280"
                             animate={{ strokeDashoffset: [296, 0] }}
                             transition={{ duration: 2.4, ease: "linear", repeat: Infinity, delay: 0.4 }}
@@ -732,37 +712,47 @@ export function Services() {
                   )}
 
                   {/* Pequeñas flechas direccionales en las llegadas */}
-                  <g fill={branchProgress > 0.85 ? "#00B074" : "rgba(255,255,255,0.22)"}>
-                    <polygon points="592,57 601,62 592,67" />
-                    <polygon points="592,325 601,330 592,335" />
+                  <g fill={branchProgress > 0.7 ? "#00B074" : "rgba(255,255,255,0.22)"}>
+                    <polygon points="572,63 581,68 572,73" />
+                    <polygon points="572,349 581,354 572,359" />
                   </g>
                 </svg>
 
-                {/* Rama Superior: Tarjeta Flotante de Métricas + Mini Gráfico SVG */}
-                <motion.div
-                  key={`metrics-${currentTab.id}`}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25 }}
+                {/* Tarjeta Superior Dinámica: Qué pasa en esta etapa + gráfico de progreso en #00B074 */}
+                <div
                   className={cn(
-                    "absolute right-4 top-2 z-20 flex w-[345px] items-center justify-between gap-3 rounded-xl border bg-[#0F1624]/95 p-3.5 shadow-[0_12px_35px_rgba(0,0,0,0.45)] transition-colors duration-300",
-                    branchProgress > 0.75
-                      ? "border-[#00B074]/40 shadow-[0_0_24px_rgba(0,176,116,0.12)]"
+                    "absolute right-3 top-1 z-20 flex w-[372px] items-center justify-between gap-3 rounded-xl border bg-[#0F1624]/95 p-3.5 shadow-[0_12px_35px_rgba(0,0,0,0.45)] transition-colors duration-300",
+                    isCompleted
+                      ? "border-[#00B074]/50 shadow-[0_0_24px_rgba(0,176,116,0.14)]"
                       : "border-white/10"
                   )}
                 >
-                  <ul className="space-y-1.5 font-mono text-[11px] text-slate-200">
-                    {currentTab.metrics.map((metric) => (
-                      <li key={metric} className="flex items-center gap-2">
-                        <span className="size-1.5 shrink-0 rounded-full bg-[#00B074]" />
-                        <span>{metric}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={`${activeTab}-stage-${activeStage.id}`}
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.18 }}
+                      className="min-w-0 flex-1"
+                    >
+                      <span className="mb-1.5 block font-mono text-[10px] font-medium tracking-wider text-[#00B074]">
+                        {activeStage.stageTag}
+                      </span>
+                      <ul className="space-y-1 text-[11px] leading-snug text-slate-200">
+                        {activeBullets.map((bullet) => (
+                          <li key={bullet} className="flex items-start gap-2">
+                            <span className="mt-1.5 size-1 shrink-0 rounded-full bg-[#00B074]" />
+                            <span>{bullet}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </motion.div>
+                  </AnimatePresence>
 
-                  {/* Mini gráfico SVG de tendencia ascendente en #00B074 */}
+                  {/* Mini gráfico SVG de progreso ascendente en #00B074 */}
                   <div className="shrink-0">
-                    <svg width="86" height="44" viewBox="0 0 86 44" fill="none">
+                    <svg width="74" height="44" viewBox="0 0 86 44" fill="none">
                       <defs>
                         <linearGradient id="kwsSparkFill" x1="0" y1="0" x2="0" y2="44" gradientUnits="userSpaceOnUse">
                           <stop offset="0%" stopColor="#00B074" stopOpacity="0.35" />
@@ -770,37 +760,37 @@ export function Services() {
                         </linearGradient>
                       </defs>
                       <path
-                        d="M 4 36 L 18 28 L 32 31 L 48 18 L 62 21 L 82 6 L 82 42 L 4 42 Z"
+                        d="M 4 36 L 18 29 L 34 31 L 50 19 L 64 21 L 82 6 L 82 42 L 4 42 Z"
                         fill="url(#kwsSparkFill)"
                       />
                       <motion.path
-                        d="M 4 36 L 18 28 L 32 31 L 48 18 L 62 21 L 82 6"
+                        d="M 4 36 L 18 29 L 34 31 L 50 19 L 64 21 L 82 6"
                         stroke="#00B074"
-                        strokeWidth="2.2"
+                        strokeWidth="2.3"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         initial={{ pathLength: 0.2 }}
-                        animate={{ pathLength: Math.max(0.25, branchProgress) }}
-                        transition={{ duration: 0.2 }}
+                        animate={{ pathLength: stageChartProgress }}
+                        transition={{ duration: 0.28 }}
                       />
                       <circle cx="82" cy="6" r="2.8" fill="#6ee7b7" />
                     </svg>
                   </div>
-                </motion.div>
+                </div>
 
-                {/* Fila Central: 5 Nodos Interactivos */}
-                {currentTab.nodes.map((node, idx) => {
-                  const Icon = node.icon
+                {/* Fila Central: 5 Nodos del Recorrido con el Cliente (centrados exactos en y=210px) */}
+                {PROCESS_STAGES.map((stage, idx) => {
+                  const Icon = stage.icon
                   const isCurrent = idx === activeNodeIdx
                   const isPassed = idx < activeNodeIdx
 
                   return (
                     <button
-                      key={`${currentTab.id}-${node.label}`}
+                      key={stage.id}
                       type="button"
                       onClick={() => handleNodeSelect(idx)}
                       style={{ left: `${NODE_X_PERCENTS[idx]}%` }}
-                      className="group absolute top-[167px] z-20 flex w-[132px] -translate-x-1/2 flex-col items-center text-center focus:outline-none cursor-pointer"
+                      className="group absolute top-[182px] z-20 flex w-[136px] -translate-x-1/2 flex-col items-center text-center focus:outline-none cursor-pointer"
                     >
                       <div
                         className={cn(
@@ -831,62 +821,69 @@ export function Services() {
                               : "text-slate-400 group-hover:text-slate-200"
                         )}
                       >
-                        {node.label}
+                        {stage.label}
+                      </span>
+                      <span
+                        className={cn(
+                          "mt-0.5 text-[10px] leading-tight transition-colors duration-200",
+                          isCurrent ? "text-[#00B074]/90" : "text-slate-500"
+                        )}
+                      >
+                        {stage.subtitle}
                       </span>
                     </button>
                   )
                 })}
 
-                {/* Rama Inferior: Mini Terminal CLI */}
+                {/* Tarjeta Inferior Dinámica: Mini Consola / Resumen de Entregable en vivo */}
                 <div
                   className={cn(
-                    "absolute bottom-2 right-4 z-20 w-[345px] overflow-hidden rounded-xl border bg-[#080C15]/95 shadow-[0_12px_35px_rgba(0,0,0,0.45)] transition-colors duration-300",
+                    "absolute bottom-2 right-3 z-20 w-[372px] overflow-hidden rounded-xl border bg-[#080C15]/95 shadow-[0_12px_35px_rgba(0,0,0,0.45)] transition-colors duration-300",
                     isCompleted
                       ? "border-[#00B074]/45 shadow-[0_0_22px_rgba(0,176,116,0.12)]"
                       : "border-white/10"
                   )}
                 >
-                  {/* Top bar con 3 puntos macOS y estado dinámico del slider */}
+                  {/* Barra superior con 3 puntos macOS y estado dinámico */}
                   <div className="flex items-center justify-between border-b border-white/10 bg-[#0D1322] px-3 py-2">
                     <div className="flex items-center gap-1.5">
                       <span className="size-2.5 rounded-full bg-[#ff5f56]/85" />
                       <span className="size-2.5 rounded-full bg-[#ffbd2e]/85" />
                       <span className="size-2.5 rounded-full bg-[#27c93f]/85" />
                     </div>
-                    <span className="font-mono text-[10px] text-[#00B074]">
-                      {activeNode.cliStatus}
+                    <span
+                      className={cn(
+                        "font-mono text-[10px] transition-colors duration-200",
+                        activeStage.highlightStatus
+                          ? "font-semibold text-[#00B074]"
+                          : "text-emerald-400/90"
+                      )}
+                    >
+                      {activeStage.cliStatus}
                     </span>
                   </div>
 
-                  {/* Comando monoespaciado */}
-                  <div className="px-3.5 py-3 font-mono text-xs text-slate-300">
+                  {/* Comando legible que cambia en cada paso */}
+                  <div className="px-3.5 py-3 font-mono text-[11px] text-slate-300 truncate">
                     <span className="mr-1.5 text-slate-500">$</span>
-                    <span>{currentTab.cliCommandBase} </span>
-                    <span
-                      className={cn(
-                        "transition-colors duration-200",
-                        isCompleted ? "text-[#00B074] font-semibold" : "text-emerald-400/75"
-                      )}
-                    >
-                      {currentTab.cliCommandHighlight}
-                    </span>
+                    <span>{activeStage.cliCommandBase} </span>
+                    <span className="text-[#00B074]">{activeStage.cliCommandFlag}</span>
                   </div>
                 </div>
               </div>
 
               {/* ====== VISTA MOBILE (< md): Flujo Vertical Limpio sin Desbordes ====== */}
               <div className="flex flex-col gap-5 md:hidden">
-                {/* Flujo vertical de 5 nodos */}
+                {/* Flujo vertical de 5 pasos */}
                 <div className="relative pl-1">
-                  {currentTab.nodes.map((node, idx) => {
-                    const Icon = node.icon
+                  {PROCESS_STAGES.map((stage, idx) => {
+                    const Icon = stage.icon
                     const isCurrent = idx === activeNodeIdx
                     const isPassed = idx < activeNodeIdx
-                    const isLast = idx === currentTab.nodes.length - 1
+                    const isLast = idx === PROCESS_STAGES.length - 1
 
                     return (
-                      <div key={`mob-${currentTab.id}-${node.label}`} className="relative flex items-start gap-3.5">
-                        {/* Línea conectora vertical */}
+                      <div key={`mob-stage-${stage.id}`} className="relative flex items-start gap-3.5">
                         {!isLast && (
                           <div
                             aria-hidden="true"
@@ -928,46 +925,37 @@ export function Services() {
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className={cn("text-xs font-medium", isCurrent ? "text-white" : "text-slate-300")}>
-                              {node.label}
+                              {stage.label}
                             </span>
                             <span className="font-mono text-[10px] text-[#00B074]">
                               0{idx + 1}
                             </span>
                           </div>
-                          {isCurrent && (
-                            <span className="mt-1 block font-mono text-[10px] text-emerald-400/90">
-                              {node.cliStatus}
-                            </span>
-                          )}
+                          <span className="mt-0.5 block text-[11px] text-slate-400">
+                            {stage.subtitle}
+                          </span>
                         </button>
                       </div>
                     )
                   })}
                 </div>
 
-                {/* Tarjeta de Métricas Mobile */}
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0F1624] p-3.5">
-                  <ul className="space-y-1.5 font-mono text-[11px] text-slate-200">
-                    {currentTab.metrics.map((metric) => (
-                      <li key={`m-${metric}`} className="flex items-center gap-2">
-                        <span className="size-1.5 shrink-0 rounded-full bg-[#00B074]" />
-                        <span>{metric}</span>
+                {/* Tarjeta de Etapa Mobile */}
+                <div className="rounded-xl border border-white/10 bg-[#0F1624] p-3.5">
+                  <span className="mb-2 block font-mono text-[10px] font-medium tracking-wider text-[#00B074]">
+                    {activeStage.stageTag}
+                  </span>
+                  <ul className="space-y-1.5 text-xs text-slate-200">
+                    {activeBullets.map((bullet) => (
+                      <li key={`m-${bullet}`} className="flex items-start gap-2">
+                        <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#00B074]" />
+                        <span>{bullet}</span>
                       </li>
                     ))}
                   </ul>
-                  <svg width="72" height="36" viewBox="0 0 86 44" fill="none" className="shrink-0">
-                    <path
-                      d="M 4 36 L 18 28 L 32 31 L 48 18 L 62 21 L 82 6"
-                      stroke="#00B074"
-                      strokeWidth="2.4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <circle cx="82" cy="6" r="3" fill="#6ee7b7" />
-                  </svg>
                 </div>
 
-                {/* Mini Terminal CLI Mobile */}
+                {/* Mini Consola Mobile */}
                 <div className="overflow-hidden rounded-xl border border-white/10 bg-[#080C15]">
                   <div className="flex items-center justify-between border-b border-white/10 bg-[#0D1322] px-3 py-2">
                     <div className="flex items-center gap-1.5">
@@ -976,29 +964,29 @@ export function Services() {
                       <span className="size-2 rounded-full bg-[#27c93f]/85" />
                     </div>
                     <span className="font-mono text-[10px] text-[#00B074]">
-                      {activeNode.cliStatus}
+                      {activeStage.cliStatus}
                     </span>
                   </div>
                   <div className="overflow-x-auto px-3.5 py-2.5 font-mono text-[11px] text-slate-300 whitespace-nowrap">
                     <span className="mr-1.5 text-slate-500">$</span>
-                    <span>{currentTab.cliCommandBase} </span>
-                    <span className="text-[#00B074]">{currentTab.cliCommandHighlight}</span>
+                    <span>{activeStage.cliCommandBase} </span>
+                    <span className="text-[#00B074]">{activeStage.cliCommandFlag}</span>
                   </div>
                 </div>
               </div>
 
-              {/* 4. Slider Interactivo Real en Píldora Flotante */}
+              {/* Slider Interactivo Real en Píldora Flotante */}
               <div className="mt-6 flex justify-center md:mt-5">
                 <div className="w-full max-w-[360px] rounded-full border border-white/10 bg-[#0F1624] px-5 py-3 shadow-xl">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="flex-1 text-center font-mono text-[11px] text-slate-300">
-                      ← Desliza para simular flujo de datos →
+                      ← Desliza para recorrer el proceso →
                     </span>
                     <button
                       type="button"
                       onClick={() => setIsAutoPlaying((v) => !v)}
-                      aria-label={isAutoPlaying ? "Pausar simulación automática" : "Reanudar simulación automática"}
-                      title={isAutoPlaying ? "Pausar simulación" : "Reanudar simulación"}
+                      aria-label={isAutoPlaying ? "Pausar recorrido automático" : "Reanudar recorrido automático"}
+                      title={isAutoPlaying ? "Pausar recorrido" : "Reanudar recorrido"}
                       className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-400 transition-colors hover:border-[#00B074]/50 hover:text-[#00B074] cursor-pointer"
                     >
                       {isAutoPlaying ? <Pause className="size-2.5" /> : <Play className="size-2.5" />}
@@ -1007,7 +995,6 @@ export function Services() {
 
                   {/* Barra customizada en degradado #003865 -> #00B074 + manejador circular con halo esmeralda */}
                   <div className="relative flex h-5 items-center">
-                    {/* Pista base */}
                     <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
                       <div
                         className="h-full rounded-full bg-gradient-to-r from-[#003865] via-[#067a7e] to-[#00B074]"
@@ -1015,7 +1002,6 @@ export function Services() {
                       />
                     </div>
 
-                    {/* Manejador circular luminoso */}
                     <div
                       aria-hidden="true"
                       style={{ left: `${progress}%` }}
@@ -1026,14 +1012,13 @@ export function Services() {
                       </span>
                     </div>
 
-                    {/* Input range nativo accesible superpuesto */}
                     <input
                       type="range"
                       min={0}
                       max={100}
                       step={1}
                       value={Math.round(progress)}
-                      aria-label="Simular flujo de datos en el grafo"
+                      aria-label="Recorrer las 5 etapas del proceso de trabajo"
                       onPointerDown={() => setIsAutoPlaying(false)}
                       onChange={(e) => handleSliderChange(Number(e.target.value))}
                       className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
@@ -1045,8 +1030,8 @@ export function Services() {
           </div>
         </div>
 
-        {/* 5. Detalle Comercial Dinámico debajo del Grafo (Para clientes B2B) */}
-        <div className="mx-auto mt-8 max-w-5xl">
+        {/* 5. Bloque #soluciones debajo del Engine (Tarjetas Comerciales B2B dinámicas) */}
+        <div id="soluciones" className="mx-auto mt-10 max-w-5xl scroll-mt-24">
           <AnimatePresence mode="wait">
             <motion.div
               key={currentTab.id}

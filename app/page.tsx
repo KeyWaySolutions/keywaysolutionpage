@@ -1,7 +1,6 @@
 import { Navbar } from "@/components/navbar"
 import { Hero } from "@/components/hero"
 import { Services } from "@/components/services"
-import { TechStack } from "@/components/tech-stack"
 import { About } from "@/components/about"
 import { Contact } from "@/components/contact"
 import { Footer } from "@/components/footer"
@@ -30,7 +29,6 @@ export default function Page() {
 
           <div className="relative z-10">
             <Services />
-            <TechStack />
             <About />
             <Contact />
             <Footer />

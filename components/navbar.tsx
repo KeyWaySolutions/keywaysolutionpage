@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils"
 import { KeyholeIcon } from "@/components/icons/KeyholeIcon"
 
 const links = [
-  { label: "Servicios", href: "#servicios" },
-  { label: "Tecnologías", href: "#tecnologias" },
+  { label: "Proceso", href: "#proceso" },
+  { label: "Soluciones", href: "#soluciones" },
   { label: "Nosotros", href: "#nosotros" },
 ]
 
