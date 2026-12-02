@@ -81,17 +81,6 @@ export function Navbar() {
           <KeyholeIcon className="h-7 w-auto transition-all duration-300 group-hover:drop-shadow-[0_0_8px_rgba(0,176,116,0.35)]" />
         </a>
       }
-      rightAction={
-        darkSurface ? (
-          <a
-            href="#contacto"
-            className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#00B074] px-4 py-1.5 text-xs font-medium text-slate-950 shadow-[0_0_20px_rgba(0,176,116,0.28)] transition-all duration-200 hover:bg-[#00c482]"
-          >
-            <span>Agendar Consulta</span>
-            <span aria-hidden="true">→</span>
-          </a>
-        ) : null
-      }
     />
   )
 }

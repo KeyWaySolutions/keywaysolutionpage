@@ -17,7 +17,6 @@ import { cn } from "@/lib/utils"
 interface ProcessStage {
   id: number
   label: string
-  subtitle: string
   description: string
   icon: LucideIcon
 }
@@ -32,7 +31,6 @@ const PROCESS_STAGES: [
   {
     id: 1,
     label: "Nos reunimos",
-    subtitle: "Diagnóstico inicial",
     description:
       "Escuchamos tu idea y relevamos cómo opera tu negocio hoy. En una reunión inicial sin costo identificamos los cuellos de botella reales y definimos el objetivo concreto del proyecto.",
     icon: MessageSquare,
@@ -40,7 +38,6 @@ const PROCESS_STAGES: [
   {
     id: 2,
     label: "Planteamos el plan",
-    subtitle: "Alcance y hoja de ruta",
     description:
       "Bajamos la solución a tierra en una propuesta clara: alcance definido, prototipo visual antes de programar, plazos reales y presupuesto cerrado sin sorpresas.",
     icon: Compass,
@@ -48,7 +45,6 @@ const PROCESS_STAGES: [
   {
     id: 3,
     label: "Construimos juntos",
-    subtitle: "Avances semanales",
     description:
       "Desarrollamos en etapas cortas con avances semanales que podés ver y probar en vivo. Ajustamos detalles sobre la marcha con comunicación directa con el equipo.",
     icon: Code2,
@@ -56,7 +52,6 @@ const PROCESS_STAGES: [
   {
     id: 4,
     label: "Entregamos tu solución",
-    subtitle: "Lanzamiento y soporte",
     description:
       "Publicamos la solución en producción de forma segura, capacitamos a tu equipo para que la use sin fricción y te acompañamos con soporte post-lanzamiento.",
     icon: Rocket,
@@ -64,7 +59,6 @@ const PROCESS_STAGES: [
   {
     id: 5,
     label: "Tu negocio crece",
-    subtitle: "Resultados y escala",
     description:
       "Tu operación queda ordenada, automatizada y lista para escalar. Ahorrás horas de tareas manuales y contás con una base tecnológica sólida para seguir sumando mejoras.",
     icon: TrendingUp,
@@ -161,8 +155,8 @@ export function Services() {
   const seg34 = clamp((progress - 48) / 25, 0, 1)
   const seg45 = clamp((progress - 72) / 24, 0, 1)
 
-  // Curva Bézier dinámica desde el nodo activo hacia el globo descriptivo central
-  const activeConnectorPath = `M ${activeNodeX} 134 C ${activeNodeX} 166, 480 156, 480 184`
+  // Curva Bézier dinámica que nace limpia debajo del título del nodo activo (sin subtítulos) hacia el globo central
+  const activeConnectorPath = `M ${activeNodeX} 122 C ${activeNodeX} 154, 480 148, 480 176`
 
   return (
     <section
@@ -342,18 +336,10 @@ export function Services() {
           {/* Recuadro oscuro principal */}
           <div className="relative z-10 mx-auto max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-[#0B101B]/90 shadow-[0_30px_90px_rgba(0,0,0,0.65)] backdrop-blur-xl">
             {/* Barra superior */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#080C15]/80 px-5 py-3.5 sm:px-6">
+            <div className="flex items-center justify-start border-b border-white/10 bg-[#080C15]/80 px-5 py-3.5 sm:px-6">
               <span className="font-mono text-[11px] tracking-wider text-slate-400 sm:text-xs">
                 KWS CLIENT PATHWAY // TU CAMINO A LA SOLUCIÓN
               </span>
-
-              <div className="flex items-center gap-2 font-mono text-[11px] tracking-wider text-[#00B074]">
-                <span className="relative flex size-2 items-center justify-center">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#00B074]/60" />
-                  <span className="relative inline-flex size-1.5 rounded-full bg-[#00B074]" />
-                </span>
-                <span>PROCESO ACTIVO</span>
-              </div>
             </div>
 
             {/* Lienzo principal balanceado para entrar en una sola pantalla de escritorio */}
@@ -366,9 +352,9 @@ export function Services() {
               {/* ====== VISTA DESKTOP (md+): 5 Nodos + Lazo Curvo Dinámico + Único Globo Descriptivo ====== */}
               <div className="relative hidden md:block">
                 {/* Zona superior: 5 nodos horizontales y lazos SVG hacia el globo inferior */}
-                <div className="relative h-[196px] w-full">
+                <div className="relative h-[186px] w-full">
                   <svg
-                    viewBox="0 0 960 196"
+                    viewBox="0 0 960 186"
                     fill="none"
                     preserveAspectRatio="none"
                     className="pointer-events-none absolute inset-0 size-full"
@@ -379,7 +365,7 @@ export function Services() {
                         <stop offset="48%" stopColor="#08848A" />
                         <stop offset="100%" stopColor="#00B074" />
                       </linearGradient>
-                      <linearGradient id="kwsDropGrad" x1="480" y1="130" x2="480" y2="192" gradientUnits="userSpaceOnUse">
+                      <linearGradient id="kwsDropGrad" x1="480" y1="120" x2="480" y2="182" gradientUnits="userSpaceOnUse">
                         <stop offset="0%" stopColor="#0A4D8C" />
                         <stop offset="50%" stopColor="#08848A" />
                         <stop offset="100%" stopColor="#00B074" />
@@ -501,11 +487,11 @@ export function Services() {
                     )}
 
                     {/* Punto conector luminoso llegando al borde superior del globo descriptivo */}
-                    <circle cx="480" cy="187" r="4" fill="#00B074" />
-                    <circle cx="480" cy="187" r="7.5" fill="#00B074" fillOpacity="0.22" />
+                    <circle cx="480" cy="178" r="4" fill="#00B074" />
+                    <circle cx="480" cy="178" r="7.5" fill="#00B074" fillOpacity="0.22" />
                   </svg>
 
-                  {/* 5 Nodos Horizontales Clicables (centrados en y = 54px -> top-[26px]) */}
+                  {/* 5 Nodos Horizontales Clicables (ícono + título limpio, centrados en y = 54px -> top-[26px]) */}
                   {PROCESS_STAGES.map((stage, idx) => {
                     const Icon = stage.icon
                     const isCurrent = idx === activeNodeIdx
@@ -549,14 +535,6 @@ export function Services() {
                           )}
                         >
                           {stage.label}
-                        </span>
-                        <span
-                          className={cn(
-                            "mt-0.5 text-[10px] leading-tight transition-colors duration-200",
-                            isCurrent ? "text-[#00B074]/90" : "text-slate-500"
-                          )}
-                        >
-                          {stage.subtitle}
                         </span>
                       </button>
                     )
@@ -649,9 +627,6 @@ export function Services() {
                               0{idx + 1}
                             </span>
                           </div>
-                          <span className="mt-0.5 block text-[11px] text-slate-400">
-                            {stage.subtitle}
-                          </span>
                         </button>
                       </div>
                     )

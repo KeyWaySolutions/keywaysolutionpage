@@ -67,10 +67,11 @@ const RULER_TICKS = Array.from({ length: 25 }, (_, i) => i)
 export function Hero() {
   const heroRef = useRef<HTMLElement>(null)
   const mouseRef = useRef({ x: 0, y: 0 })
+  const isSnappingRef = useRef(false)
   const prefersReducedMotion = Boolean(useReducedMotion())
   const [isVisible, setIsVisible] = useState(true)
 
-  // Riel de scroll continuo 0 -> 1 a lo largo de los 150vh (135vh en mobile) del Hero
+  // Riel de scroll continuo 0 -> 1 a lo largo de los 135vh (125vh en mobile) del Hero
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ["start start", "end end"],
@@ -123,11 +124,118 @@ export function Hero() {
     }
   }, [])
 
+  // Magnetic Auto-Snap inteligente exclusivamente dentro de la zona de transición del Hero
+  useEffect(() => {
+    let lastScrollY = window.scrollY
+    let direction: "down" | "up" = "down"
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null
+    let snapReleaseTimer: ReturnType<typeof setTimeout> | null = null
+    let snapTargetY: number | null = null
+
+    const getTransitionEndY = () => {
+      const procesoEl = document.getElementById("proceso")
+      if (procesoEl) {
+        return Math.max(Math.round(procesoEl.getBoundingClientRect().top + window.scrollY), 1)
+      }
+      const heroEl = heroRef.current
+      if (heroEl) {
+        return Math.max(heroEl.offsetHeight - window.innerHeight, 1)
+      }
+      return Math.max(window.innerHeight, 1)
+    }
+
+    const cancelSnap = () => {
+      isSnappingRef.current = false
+      snapTargetY = null
+      if (debounceTimer) {
+        clearTimeout(debounceTimer)
+        debounceTimer = null
+      }
+      if (snapReleaseTimer) {
+        clearTimeout(snapReleaseTimer)
+        snapReleaseTimer = null
+      }
+    }
+
+    const triggerSnap = (targetY: number) => {
+      isSnappingRef.current = true
+      snapTargetY = targetY
+      window.scrollTo({
+        top: targetY,
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      })
+      if (snapReleaseTimer) clearTimeout(snapReleaseTimer)
+      snapReleaseTimer = setTimeout(() => {
+        isSnappingRef.current = false
+        snapTargetY = null
+      }, 750)
+    }
+
+    const handleScroll = () => {
+      const currentY = window.scrollY
+      const delta = currentY - lastScrollY
+      if (Math.abs(delta) > 0.5) {
+        direction = delta > 0 ? "down" : "up"
+      }
+      lastScrollY = currentY
+
+      // Si estamos en medio de un snap programático, soltar el flag apenas llegue al destino
+      if (isSnappingRef.current) {
+        if (snapTargetY !== null && Math.abs(currentY - snapTargetY) <= 4) {
+          isSnappingRef.current = false
+          snapTargetY = null
+          if (snapReleaseTimer) {
+            clearTimeout(snapReleaseTimer)
+            snapReleaseTimer = null
+          }
+        }
+        return
+      }
+
+      if (debounceTimer) clearTimeout(debounceTimer)
+
+      const transitionEndY = getTransitionEndY()
+
+      // Nunca interferir si el usuario ya está en #proceso o más abajo, ni en el tope exacto
+      if (currentY <= 10 || currentY >= transitionEndY - 10) {
+        return
+      }
+
+      debounceTimer = setTimeout(() => {
+        if (isSnappingRef.current) return
+        const y = window.scrollY
+        const endY = getTransitionEndY()
+
+        if (y <= 10 || y >= endY - 10) return
+
+        const progress = y / endY
+        if (direction === "down" && progress >= 0.12) {
+          triggerSnap(endY)
+        } else if (direction === "up" && progress <= 0.88) {
+          triggerSnap(0)
+        } else {
+          triggerSnap(progress >= 0.5 ? endY : 0)
+        }
+      }, 140)
+    }
+
+    window.addEventListener("scroll", handleScroll, { passive: true })
+    window.addEventListener("wheel", cancelSnap, { passive: true })
+    window.addEventListener("touchstart", cancelSnap, { passive: true })
+
+    return () => {
+      cancelSnap()
+      window.removeEventListener("scroll", handleScroll)
+      window.removeEventListener("wheel", cancelSnap)
+      window.removeEventListener("touchstart", cancelSnap)
+    }
+  }, [prefersReducedMotion])
+
   return (
     <section
       id="inicio"
       ref={heroRef}
-      className="relative h-[135vh] md:h-[150vh] bg-white"
+      className="relative h-[125vh] md:h-[135vh] bg-white"
     >
       {/* Escenario fijado a la pantalla durante la coreografía Zoom-to-Dark */}
       <div className="sticky top-0 h-screen w-full overflow-hidden bg-gradient-to-b from-[#FFFFFF] via-[#FCFDFF] to-[#F4F7FA] text-slate-900">
