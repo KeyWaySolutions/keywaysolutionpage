@@ -80,26 +80,29 @@ export function Hero() {
     offset: ["start start", "end end"],
   })
 
-  // 0.00 -> 0.25 (Despeje): eslogan, botón, haz de luz y grilla blanca se desvanecen mientras el logo se endereza
-  const uiOpacity = useTransform(scrollYProgress, [0, 0.25], [1, 0])
-  const uiTranslateY = useTransform(scrollYProgress, [0, 0.25], [0, 22])
-  const gridOpacity = useTransform(scrollYProgress, [0, 0.25], [1, 0])
-  const beamOpacity = useTransform(scrollYProgress, [0, 0.25], [1, 0])
+  // 0.00 -> 0.12 (Despeje rápido): eslogan, botón, haz de luz y grilla blanca desaparecen antes de que el logo crezca
+  const uiOpacity = useTransform(scrollYProgress, [0, 0.12], [1, 0])
+  const uiTranslateY = useTransform(scrollYProgress, [0, 0.12], [0, 18])
+  const gridOpacity = useTransform(scrollYProgress, [0, 0.12], [1, 0])
+  const beamOpacity = useTransform(scrollYProgress, [0, 0.12], [1, 0])
 
-  // 0.24 -> 0.88 (Salida de #proceso desde el centro exacto de la cerradura 50% 47%)
+  // 0.18 -> 0.90 (Portal expansivo suave y progresivo alineado al centro exacto del hueco de la cerradura: 50% 44%)
   const processClipPath = useTransform(scrollYProgress, (p) => {
-    const t = Math.min(Math.max((p - 0.24) / 0.64, 0), 1)
-    const radius = Math.pow(t, 1.85) * 150
-    return `circle(${radius.toFixed(2)}% at 50% 47%)`
+    const t = Math.min(Math.max((p - 0.18) / 0.72, 0), 1)
+    const radius = Math.pow(t, 1.45) * 150
+    return `circle(${radius.toFixed(2)}% at 50% 44%)`
   })
 
-  // Profundidad de entrada del contenido interno de #proceso: scale(0.68 -> 1) y opacity(0 -> 1)
+  // Opacity progresiva 0 -> 1 en 0.18 -> 0.28 para evitar cualquier "puntito negro" duro flotando sobre blanco
+  const portalLayerOpacity = useTransform(scrollYProgress, [0.18, 0.28], [0, 1])
+
+  // Profundidad de entrada del contenido interno de #proceso: scale(0.72 -> 1) y opacity(0 -> 1)
   const processScale = useTransform(
     scrollYProgress,
-    [0.24, 0.88],
-    prefersReducedMotion ? [1, 1] : [0.68, 1]
+    [0.18, 0.9],
+    prefersReducedMotion ? [1, 1] : [0.72, 1]
   )
-  const processOpacity = useTransform(scrollYProgress, [0.26, 0.78], [0, 1])
+  const processOpacity = useTransform(scrollYProgress, [0.22, 0.76], [0, 1])
 
   // Alternar pointer-events únicamente al cruzar progress = 0.88 (cero re-renders continuos)
   useMotionValueEvent(scrollYProgress, "change", (v) => {
@@ -142,15 +145,15 @@ export function Hero() {
     }
   }, [])
 
-  // Magnetic Auto-Snap y navegación controlada con requestAnimationFrame (~900ms, easeInOutCubic)
+  // Magnetic Auto-Snap y navegación controlada con requestAnimationFrame (~1100ms, easeInOutQuart)
   useEffect(() => {
     let lastScrollY = window.scrollY
     let direction: "down" | "up" = "down"
     let debounceTimer: ReturnType<typeof setTimeout> | null = null
     let animRafId: number | null = null
 
-    const easeInOutCubic = (t: number) =>
-      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+    const easeInOutQuart = (t: number) =>
+      t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2
 
     const getTransitionEndY = () => {
       const portalEl = portalRef.current
@@ -175,7 +178,7 @@ export function Hero() {
       }
     }
 
-    const animateScrollTo = (targetY: number, durationMs = 900) => {
+    const animateScrollTo = (targetY: number, durationMs = 1100) => {
       cancelSnap()
 
       const startY = window.scrollY
@@ -195,7 +198,7 @@ export function Hero() {
 
         const elapsed = now - startTime
         const t = Math.min(elapsed / durationMs, 1)
-        const eased = easeInOutCubic(t)
+        const eased = easeInOutQuart(t)
         const nextY = startY + deltaY * eased
 
         // behavior: "instant" evita conflictos con scroll-smooth global y asegura 60fps sedosos
@@ -241,11 +244,11 @@ export function Hero() {
 
         const progress = y / endY
         if (direction === "down" && progress >= 0.12) {
-          animateScrollTo(endY, 900)
+          animateScrollTo(endY, 1100)
         } else if (direction === "up" && progress <= 0.88) {
-          animateScrollTo(0, 900)
+          animateScrollTo(0, 1100)
         } else {
-          animateScrollTo(progress >= 0.5 ? endY : 0, 850)
+          animateScrollTo(progress >= 0.5 ? endY : 0, 1050)
         }
       }, 200)
     }
@@ -263,11 +266,11 @@ export function Hero() {
       if (href === "#proceso" && currentY < endY) {
         event.preventDefault()
         window.history.pushState(null, "", "#proceso")
-        animateScrollTo(endY, 920)
+        animateScrollTo(endY, 1100)
       } else if (href === "#top" && currentY > 10) {
         event.preventDefault()
         window.history.pushState(null, "", "#top")
-        animateScrollTo(0, 920)
+        animateScrollTo(0, 1100)
       }
     }
 
@@ -495,11 +498,14 @@ export function Hero() {
         </div>
 
         {/* =================================================================
-            CAPA PORTAL REVELADA (z-20): #proceso expandiéndose DESDE la cerradura
+            CAPA PORTAL REVELADA (z-20): #proceso expandiéndose DESDE la cerradura (50% 44%)
            ================================================================= */}
         <motion.div
-          style={{ clipPath: processClipPath }}
-          className={`absolute inset-0 z-20 will-change-[clip-path] ${
+          style={{
+            clipPath: processClipPath,
+            opacity: portalLayerOpacity,
+          }}
+          className={`absolute inset-0 z-20 will-change-[clip-path,opacity] ${
             isPortalOpen ? "pointer-events-auto" : "pointer-events-none"
           }`}
         >
@@ -508,7 +514,7 @@ export function Hero() {
             contentStyle={{
               scale: processScale,
               opacity: processOpacity,
-              transformOrigin: "50% 47%",
+              transformOrigin: "50% 44%",
             }}
           />
         </motion.div>

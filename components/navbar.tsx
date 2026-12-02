@@ -43,8 +43,8 @@ export function Navbar() {
         const rect = heroEl.getBoundingClientRect()
         const scrollableSpan = Math.max(rect.height - vh, 1)
         const progress = Math.min(Math.max(-rect.top / scrollableSpan, 0), 1)
-        // Sincronizado justo en progress = 0.65 cuando el portal #06080d ya domina la pantalla
-        setDarkSurface(progress >= 0.65)
+        // Adelantado a progress = 0.48 cuando el portal #06080d ya domina la pantalla
+        setDarkSurface(progress >= 0.48)
       } else {
         setDarkSurface(window.scrollY > vh * 0.85)
       }

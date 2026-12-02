@@ -227,7 +227,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
       if (!btn) return;
       colorTweenRef.current?.kill();
       const targetColor = changeMenuColorOnOpen && opening ? openMenuButtonColor : menuButtonColor;
-      colorTweenRef.current = gsap.to(btn, { color: targetColor, delay: opening ? 0.15 : 0, duration: 0.28, ease: 'power2.out' });
+      colorTweenRef.current = gsap.to(btn, { color: targetColor, delay: opening ? 0.12 : 0, duration: 0.12, ease: 'power2.out' });
     },
     [openMenuButtonColor, menuButtonColor, changeMenuColorOnOpen]
   );
@@ -235,7 +235,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
   useEffect(() => {
     if (!toggleBtnRef.current) return;
     const targetColor = changeMenuColorOnOpen && openRef.current ? openMenuButtonColor : menuButtonColor;
-    gsap.to(toggleBtnRef.current, { color: targetColor, duration: 0.25, ease: 'power2.out' });
+    gsap.to(toggleBtnRef.current, { color: targetColor, duration: 0.12, ease: 'power2.out' });
   }, [changeMenuColorOnOpen, menuButtonColor, openMenuButtonColor]);
 
   const animateText = useCallback((opening: boolean) => {

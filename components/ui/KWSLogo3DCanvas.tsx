@@ -201,8 +201,11 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
     const t = state.clock.getElapsedTime()
     const progress = THREE.MathUtils.clamp(scrollProgress.get(), 0, 1)
 
-    // 0.00 -> 0.25: despeje del mouse, levitación y sombras mientras el logo se endereza
-    const idleInfluence = 1 - THREE.MathUtils.clamp(progress / 0.25, 0, 1)
+    // 0.00 -> 0.12: despeje rápido de ContactShadows para que nunca se crucen con el zoom
+    const shadowFade = 1 - THREE.MathUtils.clamp(progress / 0.12, 0, 1)
+
+    // 0.00 -> 0.20: retorno suave de la rotación del mouse y levitación a 0
+    const idleInfluence = 1 - THREE.MathUtils.clamp(progress / 0.2, 0, 1)
     const mx = reducedMotion ? 0 : mouseRef.current.x
     const my = reducedMotion ? 0 : mouseRef.current.y
 
@@ -210,39 +213,41 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
     const targetRotY = mx * 0.42 * idleInfluence
     const targetRotX = -my * 0.2 * idleInfluence
 
-    group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, targetRotY, 0.08)
-    group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, targetRotX, 0.08)
+    group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, targetRotY, 0.1)
+    group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, targetRotX, 0.1)
 
-    // 0.04 -> 0.90: zoom bien perceptible desde el inicio (Math.pow(t, 1.85)) apuntando a (50%, ~47%)
-    const expandRaw = THREE.MathUtils.clamp((progress - 0.04) / 0.86, 0, 1)
-    const expandCurve = Math.pow(expandRaw, 1.85)
-    const centerAlign = THREE.MathUtils.clamp((progress - 0.04) / 0.28, 0, 1)
+    // 0.05 -> 0.90: curva progresiva equilibrada (potencia 1.45) sincronizada con la apertura del portal
+    const expandRaw = THREE.MathUtils.clamp((progress - 0.05) / 0.85, 0, 1)
+    const expandCurve = Math.pow(expandRaw, 1.45)
+    const centerAlign = THREE.MathUtils.clamp((progress - 0.02) / 0.2, 0, 1)
 
-    const targetScale = reducedMotion ? 1 : 1 + expandCurve * 26
+    const targetScale = reducedMotion ? 1 : 1 + expandCurve * 24
     const floatY = reducedMotion ? 0 : Math.sin(t * 1.15) * 0.08 * idleInfluence
 
-    // Mantener el círculo de la cerradura (localX ≈ +0.07, localY ≈ -0.05) alineado al centro óptico (50%, 47%)
-    // para que las letras se abran y salgan limpiamente por los costados del viewport
-    const opticalCenterY = 0.18
+    // Acercamiento progresivo de la cámara en Z en la misma curva equilibrada 1.45
+    const baseZ = baseCameraZRef.current
+    const targetCamZ = reducedMotion ? baseZ : THREE.MathUtils.lerp(baseZ, 4.8, expandCurve)
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.22)
+
+    // Proyección exacta del punto 44% vertical (+6% arriba del centro) en el plano Z=0 para alinear
+    // milimétricamente el centro del hueco circular de la cerradura con circle(... at 50% 44%)
+    const cam = camera as THREE.PerspectiveCamera
+    const visibleHeightAtOrigin = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)
+    const worldYAt44Percent = 0.06 * visibleHeightAtOrigin
+
     const targetPosX = reducedMotion ? 0 : -0.07 * targetScale * centerAlign
     const targetPosY =
-      THREE.MathUtils.lerp(BASE_LOGO_Y, opticalCenterY, centerAlign) +
-      floatY +
-      (reducedMotion ? 0 : 0.05 * targetScale * centerAlign)
+      THREE.MathUtils.lerp(BASE_LOGO_Y, worldYAt44Percent - 0.02 * targetScale, centerAlign) +
+      floatY
 
-    group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x, targetScale, 0.16))
-    group.position.x = THREE.MathUtils.lerp(group.position.x, targetPosX, 0.16)
-    group.position.y = THREE.MathUtils.lerp(group.position.y, targetPosY, 0.16)
+    group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x, targetScale, 0.22))
+    group.position.x = THREE.MathUtils.lerp(group.position.x, targetPosX, 0.22)
+    group.position.y = THREE.MathUtils.lerp(group.position.y, targetPosY, 0.22)
 
-    // Acercamiento cinematográfico de la cámara en Z acompañando la travesía por la cerradura
-    const baseZ = baseCameraZRef.current
-    const targetCamZ = reducedMotion ? baseZ : THREE.MathUtils.lerp(baseZ, 4.6, expandCurve)
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.16)
-
-    // Desvanecer ContactShadows en 0.00 -> 0.25
+    // Desvanecer ContactShadows por completo en 0.00 -> 0.12
     if (shadowGroupRef.current) {
-      const shadowOpacity = 0.36 * idleInfluence
-      shadowGroupRef.current.visible = idleInfluence > 0.01
+      const shadowOpacity = 0.36 * shadowFade
+      shadowGroupRef.current.visible = shadowFade > 0.01
       shadowGroupRef.current.traverse((obj) => {
         if (obj instanceof THREE.Mesh && obj.material) {
           const mat = obj.material as THREE.Material & { opacity?: number }
