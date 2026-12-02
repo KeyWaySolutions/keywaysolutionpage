@@ -1,0 +1,831 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion"
+import { ArrowRight, Check, Sparkles } from "lucide-react"
+import { cn } from "@/lib/utils"
+
+interface SolutionOption {
+  id: string
+  label: string
+  title: string
+  description: string
+  points: [string, string, string]
+}
+
+const WEB_OPTIONS: SolutionOption[] = [
+  {
+    id: "landing",
+    label: "Landing Pages",
+    title: "Landing Pages",
+    description:
+      "Páginas enfocadas en convertir visitas de campañas en consultas reales.",
+    points: [
+      "Diseño veloz orientado a conversión",
+      "Integración directa con WhatsApp y CRM",
+      "Medición lista para anuncios",
+    ],
+  },
+  {
+    id: "corporativa",
+    label: "Web Corporativa",
+    title: "Web Corporativa",
+    description:
+      "Presencia institucional sólida que posiciona tu marca a nivel profesional.",
+    points: [
+      "Identidad visual a medida",
+      "Optimizada para buscadores (SEO)",
+      "Autoadministrable y escalable",
+    ],
+  },
+  {
+    id: "ecommerce",
+    label: "E-commerce",
+    title: "E-commerce",
+    description:
+      "Tienda online rápida para vender 24/7 sin fricción en el checkout.",
+    points: [
+      "Catálogo y stock sincronizado",
+      "Medios de pago y envíos locales",
+      "Panel simple de pedidos",
+    ],
+  },
+]
+
+const AI_OPTIONS: SolutionOption[] = [
+  {
+    id: "agentes",
+    label: "Agentes IA",
+    title: "Agentes IA",
+    description:
+      "Asistentes entrenados con tu negocio que atienden y califican clientes 24/7.",
+    points: [
+      "Conectados a WhatsApp, web y base propia",
+      "Respuestas precisas con tu información",
+      "Derivación inteligente a humanos",
+    ],
+  },
+  {
+    id: "flujos",
+    label: "Flujos Autónomos",
+    title: "Flujos Autónomos",
+    description:
+      "Eliminamos tareas manuales repetitivas conectando las herramientas que ya usás.",
+    points: [
+      "Procesamiento automático de documentos y mails",
+      "Alertas y reportes sin intervención manual",
+      "Ahorro real de horas cada semana",
+    ],
+  },
+]
+
+const SYSTEMS_OPTIONS: SolutionOption[] = [
+  {
+    id: "erp-crm",
+    label: "ERP / CRM a Medida",
+    title: "ERP / CRM a Medida",
+    description:
+      "Centralizá ventas, stock y operación en un sistema adaptado a cómo trabajás.",
+    points: [
+      "Adiós a las planillas dispersas",
+      "Roles, permisos y trazabilidad por área",
+      "Tableros en tiempo real para decidir rápido",
+    ],
+  },
+  {
+    id: "apis",
+    label: "Integraciones & APIs",
+    title: "Integraciones & APIs",
+    description:
+      "Conectamos tu software actual con facturación, logística o plataformas externas.",
+    points: [
+      "Sincronización segura entre sistemas",
+      "Cero doble carga de datos",
+      "Arquitectura robusta lista para crecer",
+    ],
+  },
+]
+
+/* ============================================================================
+ * MICRO-VISUALIZACIONES PROPIAS DE CADA IDE (SIN REPETIR EL GRAFO DE #proceso)
+ * ========================================================================== */
+
+function WebMicroVisual({ activeId }: { activeId: string }) {
+  return (
+    <div className="relative flex min-h-[215px] w-full flex-col justify-center overflow-hidden rounded-xl border border-slate-200/90 bg-[#F8FAFC] p-4 sm:p-5">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(15,23,42,0.05)_1px,transparent_1px)] [background-size:16px_16px]"
+      />
+
+      <AnimatePresence mode="wait">
+        {activeId === "landing" && (
+          <motion.div
+            key="web-landing"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22 }}
+            className="relative z-10 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00B074]/30 bg-[#00B074]/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#008f5d]">
+                <span className="size-1.5 rounded-full bg-[#00B074]" />
+                +Velocidad · 99/100
+              </span>
+              <span className="font-mono text-[10px] text-slate-400">
+                CONVERSIÓN LIVE
+              </span>
+            </div>
+
+            <div className="rounded-lg border border-slate-200/80 bg-white p-3 shadow-xs">
+              <svg viewBox="0 0 240 84" fill="none" className="h-20 w-full">
+                <defs>
+                  <linearGradient id="kwsWebConvFill" x1="0" y1="0" x2="0" y2="84" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#00B074" stopOpacity="0.24" />
+                    <stop offset="100%" stopColor="#00B074" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M 8 72 C 48 68, 72 52, 114 44 C 156 36, 186 20, 232 10 L 232 80 L 8 80 Z"
+                  fill="url(#kwsWebConvFill)"
+                />
+                <motion.path
+                  d="M 8 72 C 48 68, 72 52, 114 44 C 156 36, 186 20, 232 10"
+                  stroke="#00B074"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.9, ease: "easeOut" }}
+                />
+                <motion.circle
+                  cx="232"
+                  cy="10"
+                  r="4"
+                  fill="#00B074"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.75, duration: 0.25 }}
+                />
+              </svg>
+
+              <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
+                <span className="font-medium text-[#0B2545]">Nueva consulta recibida</span>
+                <span className="font-mono font-semibold text-[#009964]">+3.4x ROAS</span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {activeId === "corporativa" && (
+          <motion.div
+            key="web-corp"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22 }}
+            className="relative z-10 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <span className="h-2 w-12 rounded-full bg-[#0B2545]" />
+                <span className="h-2 w-6 rounded-full bg-slate-200" />
+              </div>
+              <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-mono text-[10px] text-[#0B2545]">
+                SEO · B2B Ready
+              </span>
+            </div>
+
+            <div className="grid grid-cols-12 gap-2.5">
+              <div className="col-span-7 space-y-2 rounded-lg border border-slate-200 bg-white p-3 shadow-xs">
+                <div className="h-2.5 w-4/5 rounded bg-[#0B2545]/85" />
+                <div className="h-2 w-full rounded bg-slate-200" />
+                <div className="h-2 w-2/3 rounded bg-slate-200" />
+                <div className="pt-1.5">
+                  <span className="inline-block h-5 w-20 rounded-full bg-[#00B074]" />
+                </div>
+              </div>
+              <div className="col-span-5 flex flex-col gap-2">
+                <div className="flex-1 rounded-lg border border-slate-200 bg-gradient-to-br from-[#0B2545]/10 to-[#00B074]/15 p-2.5">
+                  <span className="font-mono text-[10px] font-semibold text-[#0B2545]">
+                    Autoridad
+                  </span>
+                  <div className="mt-2 h-1.5 w-3/4 rounded-full bg-[#00B074]/70" />
+                </div>
+                <div className="rounded-lg border border-slate-200 bg-white p-2.5">
+                  <span className="font-mono text-[10px] text-slate-500">99.9% Uptime</span>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {activeId === "ecommerce" && (
+          <motion.div
+            key="web-ecom"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22 }}
+            className="relative z-10 space-y-3"
+          >
+            <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-xs">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#0B2545]/10 to-[#00B074]/20 border border-slate-200/80">
+                <div className="size-6 rounded-md bg-[#0B2545]" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-xs font-semibold text-[#0B2545]">
+                    Orden #KWS-4821
+                  </span>
+                  <span className="font-mono text-xs font-semibold text-[#0B2545]">
+                    $84.900
+                  </span>
+                </div>
+                <span className="mt-0.5 block text-[11px] text-slate-500">
+                  Pago acreditado · Envío automático
+                </span>
+              </div>
+            </div>
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.15, duration: 0.28 }}
+              className="flex items-center justify-between rounded-lg border border-[#00B074]/35 bg-[#00B074]/10 px-3 py-2.5"
+            >
+              <div className="flex items-center gap-2 text-xs font-medium text-[#0B2545]">
+                <span className="flex size-5 items-center justify-center rounded-full bg-[#00B074] text-white">
+                  <Check className="size-3" />
+                </span>
+                <span>Compra confirmada</span>
+              </div>
+              <span className="font-mono text-[10px] font-medium text-[#008f5d]">
+                Stock sincronizado
+              </span>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+function AiMicroVisual({ activeId }: { activeId: string }) {
+  return (
+    <div className="relative flex min-h-[215px] w-full flex-col justify-center overflow-hidden rounded-xl border border-white/10 bg-[#080C15]/95 p-4 sm:p-5">
+      {/* Sutil halo radial esmeralda detrás de la visualización */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-40 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#00B074]/15 blur-3xl"
+      />
+
+      <AnimatePresence mode="wait">
+        {activeId === "agentes" && (
+          <motion.div
+            key="ai-agentes"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22 }}
+            className="relative z-10 space-y-2.5"
+          >
+            {/* Burbuja 1: Consulta del cliente */}
+            <div className="max-w-[85%] rounded-xl rounded-tl-xs border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs text-slate-300">
+              ¿Tienen disponibilidad para instalar esta semana?
+            </div>
+
+            {/* Burbuja 2: Respuesta instantánea del Agente IA */}
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.16, duration: 0.26 }}
+              className="ml-auto max-w-[90%] rounded-xl rounded-tr-xs border border-[#00B074]/35 bg-[#00B074]/12 px-3.5 py-2.5 text-xs text-white"
+            >
+              <div className="mb-1 flex items-center gap-1.5 font-mono text-[10px] text-[#00B074]">
+                <Sparkles className="size-3" />
+                <span>Agente KWS · 0.6s</span>
+              </div>
+              Sí, tenemos turno el jueves a las 10:00 hs. ¿Te lo reservo ahora?
+            </motion.div>
+
+            {/* Estado sincronizado */}
+            <div className="flex items-center justify-end gap-2 pt-1 font-mono text-[10px] text-emerald-400">
+              <span className="size-1.5 rounded-full bg-[#00B074] animate-pulse" />
+              <span>Sincronizado con agenda</span>
+            </div>
+          </motion.div>
+        )}
+
+        {activeId === "flujos" && (
+          <motion.div
+            key="ai-flujos"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22 }}
+            className="relative z-10 space-y-2.5"
+          >
+            {[
+              { title: "Comprobantes y mails clasificados", meta: "0.4s" },
+              { title: "Datos cargados en CRM automáticamente", meta: "Sync OK" },
+              { title: "Resumen diario enviado a dirección", meta: "Completado" },
+            ].map((task, idx) => (
+              <motion.div
+                key={task.title}
+                initial={{ opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: idx * 0.14, duration: 0.25 }}
+                className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2.5"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-[#00B074]/40 bg-[#00B074]/15 text-[#00B074]">
+                    <Check className="size-3" />
+                  </span>
+                  <span className="truncate text-xs text-slate-200">
+                    {task.title}
+                  </span>
+                </div>
+                <span className="shrink-0 font-mono text-[10px] text-[#00B074]">
+                  {task.meta}
+                </span>
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+function SystemsMicroVisual({ activeId }: { activeId: string }) {
+  return (
+    <div className="relative flex min-h-[215px] w-full flex-col justify-center overflow-hidden rounded-xl border border-[#38BDF8]/15 bg-[#051225]/90 p-4 sm:p-5">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[#38BDF8]/10 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-10 -left-10 h-36 w-36 rounded-full bg-[#00B074]/12 blur-3xl"
+      />
+
+      <AnimatePresence mode="wait">
+        {activeId === "erp-crm" && (
+          <motion.div
+            key="sys-erp"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22 }}
+            className="relative z-10 space-y-2.5"
+          >
+            <div className="flex items-center justify-between border-b border-white/10 pb-2 font-mono text-[10px] text-sky-300/90">
+              <span>PANEL OPERATIVO EN VIVO</span>
+              <span className="text-[#00B074]">● ONLINE</span>
+            </div>
+
+            {[
+              { area: "Stock Multidepósito", status: "Sincronizado", accent: "emerald" },
+              { area: "Pedidos & Despachos", status: "42 en curso", accent: "sky" },
+              { area: "Facturación & Cuentas", status: "Al día", accent: "emerald" },
+            ].map((row, idx) => (
+              <motion.div
+                key={row.area}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: idx * 0.08, duration: 0.22 }}
+                className="flex items-center justify-between rounded-lg border border-white/8 bg-white/[0.03] px-3 py-2 text-xs"
+              >
+                <span className="text-slate-200">{row.area}</span>
+                <span
+                  className={cn(
+                    "font-mono text-[11px]",
+                    row.accent === "emerald" ? "text-[#00B074]" : "text-sky-300"
+                  )}
+                >
+                  {row.status}
+                </span>
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
+
+        {activeId === "apis" && (
+          <motion.div
+            key="sys-apis"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22 }}
+            className="relative z-10 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-[#38BDF8]/25 bg-[#081F3D] px-3 py-2 font-mono text-[11px] text-sky-200">
+                ERP Core
+              </div>
+
+              {/* Puente API con pulso esmeralda */}
+              <div className="relative flex flex-1 items-center justify-center">
+                <div className="h-[2px] w-full bg-gradient-to-r from-[#38BDF8]/40 via-[#00B074] to-[#38BDF8]/40" />
+                <motion.span
+                  animate={{ x: ["-40%", "40%", "-40%"] }}
+                  transition={{ duration: 2.6, ease: "easeInOut", repeat: Infinity }}
+                  className="absolute size-2.5 rounded-full bg-[#00B074] shadow-[0_0_12px_#00B074]"
+                />
+              </div>
+
+              <div className="rounded-lg border border-[#00B074]/30 bg-[#00B074]/10 px-3 py-2 font-mono text-[11px] text-emerald-300">
+                AFIP / Pagos
+              </div>
+            </div>
+
+            <div className="space-y-1.5 rounded-lg border border-white/10 bg-black/25 p-3 font-mono text-[11px]">
+              <div className="flex items-center justify-between text-slate-300">
+                <span>POST /sync/facturacion</span>
+                <span className="text-[#00B074]">200 OK</span>
+              </div>
+              <div className="flex items-center justify-between text-slate-400">
+                <span>POST /webhooks/logistica</span>
+                <span className="text-sky-300">18ms</span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+/* ============================================================================
+ * SECCIÓN #soluciones — 3 VENTANAS IDE APILABLES AL SCROLLEAR
+ * ========================================================================== */
+
+export function Solutions() {
+  const prefersReducedMotion = Boolean(useReducedMotion())
+  const [isDesktop, setIsDesktop] = useState(false)
+
+  const [webActive, setWebActive] = useState<string>("landing")
+  const [aiActive, setAiActive] = useState<string>("agentes")
+  const [sysActive, setSysActive] = useState<string>("erp-crm")
+
+  const card2Ref = useRef<HTMLDivElement>(null)
+  const card3Ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)")
+    const update = () => setIsDesktop(mq.matches)
+    update()
+    mq.addEventListener("change", update)
+    return () => mq.removeEventListener("change", update)
+  }, [])
+
+  // Cuando IDE 02 sube sobre IDE 01, IDE 01 se achica suavemente (1 -> 0.94) y se atenúa apenas
+  const { scrollYProgress: card2Progress } = useScroll({
+    target: card2Ref,
+    offset: ["start 85%", "start 16%"],
+  })
+  const ide1Scale = useTransform(card2Progress, [0, 1], [1, 0.94])
+  const ide1Opacity = useTransform(card2Progress, [0, 1], [1, 0.86])
+
+  // Cuando IDE 03 sube sobre IDE 02, IDE 02 se achica suavemente (1 -> 0.94) y se atenúa apenas
+  const { scrollYProgress: card3Progress } = useScroll({
+    target: card3Ref,
+    offset: ["start 85%", "start 19%"],
+  })
+  const ide2Scale = useTransform(card3Progress, [0, 1], [1, 0.94])
+  const ide2Opacity = useTransform(card3Progress, [0, 1], [1, 0.88])
+
+  const selectedWeb = WEB_OPTIONS.find((o) => o.id === webActive) ?? WEB_OPTIONS[0]
+  const selectedAi = AI_OPTIONS.find((o) => o.id === aiActive) ?? AI_OPTIONS[0]
+  const selectedSys =
+    SYSTEMS_OPTIONS.find((o) => o.id === sysActive) ?? SYSTEMS_OPTIONS[0]
+
+  const enableStackTransform = isDesktop && !prefersReducedMotion
+
+  return (
+    <section
+      id="soluciones"
+      className="relative overflow-x-clip bg-[#06080d] pt-24 pb-32 text-white scroll-mt-16"
+    >
+      {/* Grilla de puntos muy sutil y destellos tenues de fondo */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.03)_1px,transparent_1px)] [background-size:24px_24px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-48 h-[460px] w-[820px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,56,101,0.14)_0%,rgba(0,176,116,0.05)_50%,transparent_75%)] blur-[90px]"
+      />
+
+      <div className="relative z-10 mx-auto max-w-5xl px-4 md:px-6">
+        {/* 1. Encabezado limpio y centrado (misma línea minimalista de #proceso) */}
+        <div className="mx-auto mb-14 max-w-3xl text-center md:mb-16">
+          <h2 className="text-balance text-3xl font-medium tracking-tight text-white sm:text-4xl md:text-[2.75rem] md:leading-[1.12]">
+            Soluciones diseñadas a tu medida.
+          </h2>
+        </div>
+
+        {/* 2. Contenedor de las 3 Ventanas IDE Apilables (Sticky Stacking Cards en Desktop) */}
+        <div className="flex flex-col gap-8 md:gap-28">
+          {/* =================================================================
+              IDE 01 — SOLUCIONES WEB (Tema Light Architectural: Blanco Puro)
+             ================================================================= */}
+          <div className="md:sticky md:top-[11vh] z-10">
+            <motion.article
+              style={
+                enableStackTransform
+                  ? {
+                      scale: ide1Scale,
+                      opacity: ide1Opacity,
+                      transformOrigin: "top center",
+                    }
+                  : undefined
+              }
+              className="overflow-hidden rounded-2xl border border-slate-200 bg-[#FFFFFF] text-[#0B2545] shadow-[0_30px_80px_rgba(0,0,0,0.45)] will-change-transform"
+            >
+              {/* Barra superior ultra fina */}
+              <div className="flex items-center justify-between border-b border-slate-200 bg-[#F8FAFC] px-5 py-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-slate-300" />
+                  <span className="size-2.5 rounded-full bg-slate-300" />
+                  <span className="size-2.5 rounded-full bg-slate-300" />
+                </div>
+                <span className="font-mono text-[11px] font-medium tracking-wider text-slate-500">
+                  01 // SOLUCIONES WEB
+                </span>
+              </div>
+
+              {/* Layout interno en 2 columnas */}
+              <div className="flex flex-col md:flex-row">
+                {/* Sidebar izquierda compacta (horizontal en mobile) */}
+                <aside className="flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-slate-200 bg-[#F8FAFC] p-3 md:w-[220px] md:flex-col md:gap-1 md:border-b-0 md:border-r md:p-4">
+                  {WEB_OPTIONS.map((opt) => {
+                    const isActive = opt.id === webActive
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setWebActive(opt.id)}
+                        className={cn(
+                          "relative shrink-0 rounded-lg px-3 py-2 text-left text-xs font-medium transition-all duration-200 cursor-pointer md:w-full md:rounded-md md:py-2.5",
+                          isActive
+                            ? "bg-white text-[#0B2545] shadow-xs ring-1 ring-slate-200/80 md:border-l-2 md:border-l-[#00B074] md:rounded-l-none"
+                            : "text-slate-500 hover:bg-slate-200/50 hover:text-[#0B2545]"
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    )
+                  })}
+                </aside>
+
+                {/* Área principal derecha */}
+                <div className="grid flex-1 grid-cols-1 items-center gap-6 p-6 md:p-8 lg:grid-cols-12 lg:gap-8">
+                  <div className="lg:col-span-6">
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={selectedWeb.id}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.18 }}
+                      >
+                        <h3 className="text-xl font-semibold tracking-tight text-[#0B2545] sm:text-2xl">
+                          {selectedWeb.title}
+                        </h3>
+                        <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+                          {selectedWeb.description}
+                        </p>
+
+                        <ul className="mt-5 space-y-2.5">
+                          {selectedWeb.points.map((point) => (
+                            <li
+                              key={point}
+                              className="flex items-start gap-2.5 text-sm text-slate-700"
+                            >
+                              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#00B074]" />
+                              <span>{point}</span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        <a
+                          href="#contacto"
+                          className="group mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B2545] transition-colors hover:text-[#009964]"
+                        >
+                          <span>Consultar por esta solución</span>
+                          <ArrowRight className="size-3.5 text-[#00B074] transition-transform duration-200 group-hover:translate-x-1" />
+                        </a>
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+
+                  <div className="lg:col-span-6">
+                    <WebMicroVisual activeId={selectedWeb.id} />
+                  </div>
+                </div>
+              </div>
+            </motion.article>
+          </div>
+
+          {/* =================================================================
+              IDE 02 — AUTOMATIZACIÓN & IA (Tema Dark Obsidian: Alto Contraste)
+             ================================================================= */}
+          <div ref={card2Ref} className="md:sticky md:top-[14vh] z-20">
+            <motion.article
+              style={
+                enableStackTransform
+                  ? {
+                      scale: ide2Scale,
+                      opacity: ide2Opacity,
+                      transformOrigin: "top center",
+                    }
+                  : undefined
+              }
+              className="overflow-hidden rounded-2xl border border-white/10 bg-[#0B101B] text-white shadow-[0_30px_90px_rgba(0,0,0,0.65)] will-change-transform"
+            >
+              {/* Barra superior ultra fina */}
+              <div className="flex items-center justify-between border-b border-white/10 bg-[#080C15] px-5 py-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-white/15" />
+                  <span className="size-2.5 rounded-full bg-white/15" />
+                  <span className="size-2.5 rounded-full bg-white/15" />
+                </div>
+                <span className="font-mono text-[11px] font-medium tracking-wider text-slate-400">
+                  02 // AUTOMATIZACIÓN &amp; IA
+                </span>
+              </div>
+
+              {/* Layout interno en 2 columnas */}
+              <div className="flex flex-col md:flex-row">
+                <aside className="flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 bg-[#080C15] p-3 md:w-[220px] md:flex-col md:gap-1 md:border-b-0 md:border-r md:p-4">
+                  {AI_OPTIONS.map((opt) => {
+                    const isActive = opt.id === aiActive
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setAiActive(opt.id)}
+                        className={cn(
+                          "relative shrink-0 rounded-lg px-3 py-2 text-left text-xs font-medium transition-all duration-200 cursor-pointer md:w-full md:rounded-md md:py-2.5",
+                          isActive
+                            ? "bg-white/[0.06] text-white md:border-l-2 md:border-l-[#00B074] md:rounded-l-none"
+                            : "text-slate-400 hover:bg-white/[0.03] hover:text-slate-200"
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    )
+                  })}
+                </aside>
+
+                <div className="grid flex-1 grid-cols-1 items-center gap-6 p-6 md:p-8 lg:grid-cols-12 lg:gap-8">
+                  <div className="lg:col-span-6">
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={selectedAi.id}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.18 }}
+                      >
+                        <h3 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
+                          {selectedAi.title}
+                        </h3>
+                        <p className="mt-2.5 text-sm leading-relaxed text-slate-400">
+                          {selectedAi.description}
+                        </p>
+
+                        <ul className="mt-5 space-y-2.5">
+                          {selectedAi.points.map((point) => (
+                            <li
+                              key={point}
+                              className="flex items-start gap-2.5 text-sm text-slate-300"
+                            >
+                              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#00B074]" />
+                              <span>{point}</span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        <a
+                          href="#contacto"
+                          className="group mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-white transition-colors hover:text-[#00B074]"
+                        >
+                          <span>Consultar por esta solución</span>
+                          <ArrowRight className="size-3.5 text-[#00B074] transition-transform duration-200 group-hover:translate-x-1" />
+                        </a>
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+
+                  <div className="lg:col-span-6">
+                    <AiMicroVisual activeId={selectedAi.id} />
+                  </div>
+                </div>
+              </div>
+            </motion.article>
+          </div>
+
+          {/* =================================================================
+              IDE 03 — SISTEMAS A MEDIDA (Tema Deep Sapphire Navy: Corporativo)
+             ================================================================= */}
+          <div ref={card3Ref} className="md:sticky md:top-[17vh] z-30">
+            <article className="overflow-hidden rounded-2xl border border-[#38BDF8]/15 bg-gradient-to-br from-[#081F3D] to-[#061428] text-white shadow-[0_30px_90px_rgba(0,0,0,0.7)]">
+              {/* Barra superior ultra fina */}
+              <div className="flex items-center justify-between border-b border-[#38BDF8]/15 bg-[#06162C]/80 px-5 py-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-sky-300/25" />
+                  <span className="size-2.5 rounded-full bg-sky-300/25" />
+                  <span className="size-2.5 rounded-full bg-sky-300/25" />
+                </div>
+                <span className="font-mono text-[11px] font-medium tracking-wider text-sky-200/75">
+                  03 // SISTEMAS A MEDIDA
+                </span>
+              </div>
+
+              {/* Layout interno en 2 columnas */}
+              <div className="flex flex-col md:flex-row">
+                <aside className="flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-[#38BDF8]/15 bg-[#06162C]/80 p-3 md:w-[220px] md:flex-col md:gap-1 md:border-b-0 md:border-r md:p-4">
+                  {SYSTEMS_OPTIONS.map((opt) => {
+                    const isActive = opt.id === sysActive
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setSysActive(opt.id)}
+                        className={cn(
+                          "relative shrink-0 rounded-lg px-3 py-2 text-left text-xs font-medium transition-all duration-200 cursor-pointer md:w-full md:rounded-md md:py-2.5",
+                          isActive
+                            ? "bg-white/[0.08] text-white md:border-l-2 md:border-l-[#00B074] md:rounded-l-none"
+                            : "text-slate-300/75 hover:bg-white/[0.04] hover:text-white"
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    )
+                  })}
+                </aside>
+
+                <div className="grid flex-1 grid-cols-1 items-center gap-6 p-6 md:p-8 lg:grid-cols-12 lg:gap-8">
+                  <div className="lg:col-span-6">
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={selectedSys.id}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.18 }}
+                      >
+                        <h3 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
+                          {selectedSys.title}
+                        </h3>
+                        <p className="mt-2.5 text-sm leading-relaxed text-slate-300">
+                          {selectedSys.description}
+                        </p>
+
+                        <ul className="mt-5 space-y-2.5">
+                          {selectedSys.points.map((point) => (
+                            <li
+                              key={point}
+                              className="flex items-start gap-2.5 text-sm text-slate-200"
+                            >
+                              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#00B074]" />
+                              <span>{point}</span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        <a
+                          href="#contacto"
+                          className="group mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-white transition-colors hover:text-[#00B074]"
+                        >
+                          <span>Consultar por esta solución</span>
+                          <ArrowRight className="size-3.5 text-[#00B074] transition-transform duration-200 group-hover:translate-x-1" />
+                        </a>
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+
+                  <div className="lg:col-span-6">
+                    <SystemsMicroVisual activeId={selectedSys.id} />
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export default Solutions
