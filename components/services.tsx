@@ -1,33 +1,31 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { useState } from "react"
+import { AnimatePresence, motion } from "framer-motion"
 import {
   MessageSquare,
   Compass,
   Code2,
   Rocket,
   TrendingUp,
+  Check,
+  ArrowLeft,
   ArrowRight,
-  Play,
-  Pause,
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-type TabId = "web" | "ai" | "erp"
+type SolutionTabId = "web" | "ai" | "erp"
 
-interface ProcessStage {
+interface ProcessStep {
   id: number
   label: string
   subtitle: string
   icon: LucideIcon
-  stageTag: string
-  bullets: string[]
-  cliCommandBase: string
-  cliCommandFlag: string
-  cliStatus: string
-  highlightStatus?: boolean
+  eyebrow: string
+  title: string
+  description: string
+  deliverables: [string, string, string]
 }
 
 interface CommercialCard {
@@ -35,110 +33,97 @@ interface CommercialCard {
   description: string
 }
 
-interface TabConfig {
-  id: TabId
+interface SolutionCategory {
+  id: SolutionTabId
   tabLabel: string
   shortTabLabel: string
-  growthBullets: [string, string, string]
-  commercialCards: [CommercialCard, CommercialCard, CommercialCard]
+  cards: [CommercialCard, CommercialCard, CommercialCard]
 }
 
-const PROCESS_STAGES: [
-  ProcessStage,
-  ProcessStage,
-  ProcessStage,
-  ProcessStage,
-  ProcessStage,
-] = [
+const PROCESS_STEPS: ProcessStep[] = [
   {
     id: 1,
     label: "Nos reunimos",
     subtitle: "Diagnóstico inicial",
     icon: MessageSquare,
-    stageTag: "ETAPA 01 · ESCUCHA ACTIVA",
-    bullets: [
-      "Reunión de 30 min sin costo",
-      "Entendemos tus procesos y dolores reales",
-      "Identificamos oportunidades de mejora",
+    eyebrow: "ETAPA 01 · 30 MIN SIN COSTO",
+    title: "Escuchamos tu negocio antes de hablar de código.",
+    description:
+      "Tenemos una conversación directa y sin compromiso para entender cómo trabajás hoy, dónde perdés tiempo o ventas y qué resultados concretos necesitás destrabar primero.",
+    deliverables: [
+      "Reunión de diagnóstico de 30 min sin costo",
+      "Mapa claro de dolores operativos y oportunidades",
+      "Recomendación honesta del enfoque más rentable",
     ],
-    cliCommandBase: "kws reunion",
-    cliCommandFlag: "--escuchar-negocio",
-    cliStatus: "En charla...",
   },
   {
     id: 2,
     label: "Planteamos el plan",
     subtitle: "Alcance y hoja de ruta",
     icon: Compass,
-    stageTag: "ETAPA 02 · ARQUITECTURA CLARA",
-    bullets: [
+    eyebrow: "ETAPA 02 · 3 A 5 DÍAS",
+    title: "Definimos arquitectura, tiempos y costos cerrados.",
+    description:
+      "Antes de escribir una sola línea de producción, bajamos la solución a tierra con pantallas navegables y un cronograma realista para que sepas exactamente qué vas a recibir.",
+    deliverables: [
       "Propuesta con tiempos y costos cerrados",
-      "Prototipo visual antes de programar",
-      "Cero letra chica ni sorpresas",
+      "Prototipo visual navegable antes de programar",
+      "Hoja de ruta sin letra chica",
     ],
-    cliCommandBase: "kws plan --alcance=claro",
-    cliCommandFlag: "--sin-sorpresas",
-    cliStatus: "Hoja de ruta lista",
   },
   {
     id: 3,
     label: "Construimos juntos",
     subtitle: "Avances semanales",
     icon: Code2,
-    stageTag: "ETAPA 03 · DESARROLLO TRANSPARENTE",
-    bullets: [
-      "Demos semanales navegables",
-      "Feedback directo con el equipo técnico",
-      "Ingeniería limpia y escalable",
+    eyebrow: "ETAPA 03 · SPRINTS SEMANALES",
+    title: "Desarrollo transparente con demos reales cada semana.",
+    description:
+      "Trabajamos en entregas cortas para que puedas probar avances funcionales semana a semana, ajustar detalles a tiempo y mantener contacto directo con el equipo técnico.",
+    deliverables: [
+      "Demos semanales navegables en entorno de prueba",
+      "Canal directo de feedback con el equipo de ingeniería",
+      "Código limpio, seguro y listo para escalar",
     ],
-    cliCommandBase: "kws build --demos-semanales",
-    cliCommandFlag: "--feedback",
-    cliStatus: "En desarrollo...",
   },
   {
     id: 4,
     label: "Entregamos tu solución",
     subtitle: "Lanzamiento y soporte",
     icon: Rocket,
-    stageTag: "ETAPA 04 · PUESTA EN MARCHA",
-    bullets: [
-      "Despliegue seguro en producción",
-      "Capacitación práctica para tu equipo",
-      "Acompañamiento post-lanzamiento",
+    eyebrow: "ETAPA 04 · PUESTA EN MARCHA",
+    title: "Despliegue seguro y capacitación real para tu equipo.",
+    description:
+      "Publicamos tu sistema o plataforma en producción con pruebas completas, entrenamos a tu equipo para que lo use con confianza desde el día uno y acompañamos el arranque.",
+    deliverables: [
+      "Despliegue seguro en producción con monitoreo activo",
+      "Capacitación práctica y documentación para tu equipo",
+      "Acompañamiento técnico post-lanzamiento",
     ],
-    cliCommandBase: "kws deploy --capacitacion",
-    cliCommandFlag: "--soporte",
-    cliStatus: "Online",
   },
   {
     id: 5,
     label: "Tu negocio crece",
     subtitle: "Resultados y escala",
     icon: TrendingUp,
-    stageTag: "ETAPA 05 · RESULTADOS Y ESCALA",
-    bullets: [
-      "Horas repetitivas ahorradas cada semana",
-      "Respuestas y procesos autónomos 24/7",
-      "Equipos enfocados en vender",
+    eyebrow: "ETAPA 05 · EVOLUCIÓN CONTINUA",
+    title: "Tecnología que trabaja para tu operación todos los días.",
+    description:
+      "Con la solución rodando en vivo, medimos impacto real en ventas, eficiencia y ahorro operativo, y evolucionamos nuevos módulos al ritmo al que crece tu empresa.",
+    deliverables: [
+      "Procesos más rápidos y reducción drástica de errores manuales",
+      "Métricas claras para decidir con datos reales",
+      "Soporte evolutivo para sumar nuevas capacidades",
     ],
-    cliCommandBase: "kws negocio --escalar",
-    cliCommandFlag: "--resultados-reales",
-    cliStatus: "--creciendo",
-    highlightStatus: true,
   },
 ]
 
-const TABS: TabConfig[] = [
+const SOLUTION_CATEGORIES: SolutionCategory[] = [
   {
     id: "web",
-    tabLabel: "[ 01 // Desarrollo Web ]",
+    tabLabel: "01 // Desarrollo Web",
     shortTabLabel: "01 // Web",
-    growthBullets: [
-      "Captación de clientes 24/7",
-      "Mayor conversión en campañas",
-      "Marca sólida y profesional",
-    ],
-    commercialCards: [
+    cards: [
       {
         title: "Landing Page",
         description:
@@ -158,14 +143,9 @@ const TABS: TabConfig[] = [
   },
   {
     id: "ai",
-    tabLabel: "[ 02 // Automatización & IA ]",
+    tabLabel: "02 // Automatización & IA",
     shortTabLabel: "02 // IA",
-    growthBullets: [
-      "Horas repetitivas ahorradas cada semana",
-      "Respuestas y procesos autónomos 24/7",
-      "Equipos enfocados en vender",
-    ],
-    commercialCards: [
+    cards: [
       {
         title: "Agentes Autónomos & RAG",
         description:
@@ -185,14 +165,9 @@ const TABS: TabConfig[] = [
   },
   {
     id: "erp",
-    tabLabel: "[ 03 // Sistemas ERP/CRM ]",
+    tabLabel: "03 // Sistemas ERP/CRM",
     shortTabLabel: "03 // ERP/CRM",
-    growthBullets: [
-      "Adiós al caos de planillas sueltas",
-      "Control total de stock y operación",
-      "Decisiones basadas en datos reales",
-    ],
-    commercialCards: [
+    cards: [
       {
         title: "Gestión a Medida sin Planillas",
         description:
@@ -212,849 +187,306 @@ const TABS: TabConfig[] = [
   },
 ]
 
-// Posiciones X (en porcentaje sobre viewBox 0..960) de los 5 nodos horizontales en Desktop
-const NODE_X_PERCENTS = [9.5, 28, 50, 71, 90.5]
-
-function clamp(v: number, min: number, max: number) {
-  return Math.min(Math.max(v, min), max)
-}
-
-function getActiveNodeIndex(progress: number): number {
-  if (progress < 20) return 0
-  if (progress < 40) return 1
-  if (progress < 60) return 2
-  if (progress < 80) return 3
-  return 4
-}
-
 export function Services() {
-  const sectionRef = useRef<HTMLElement>(null)
-  const prefersReducedMotion = Boolean(useReducedMotion())
+  const [activeStepIndex, setActiveStepIndex] = useState<number>(0)
+  const [activeSolutionTab, setActiveSolutionTab] = useState<SolutionTabId>("ai")
 
-  const [activeTab, setActiveTab] = useState<TabId>("ai")
-  const [progress, setProgress] = useState<number>(30)
-  const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(true)
-  const [isInView, setIsInView] = useState<boolean>(false)
+  const currentStep = PROCESS_STEPS[activeStepIndex] ?? PROCESS_STEPS[0]
+  const currentSolution =
+    SOLUTION_CATEGORIES.find((c) => c.id === activeSolutionTab) ??
+    SOLUTION_CATEGORIES[1]
 
-  const currentTab = TABS.find((t) => t.id === activeTab) ?? TABS[1]
-  const activeNodeIdx = getActiveNodeIndex(progress)
-  const activeStage = PROCESS_STAGES[activeNodeIdx]
+  const progressPercent = (activeStepIndex / (PROCESS_STEPS.length - 1)) * 100
 
-  // En el Paso 5 ("Tu negocio crece"), los bullets se adaptan a la pestaña elegida
-  const activeBullets =
-    activeNodeIdx === 4 ? currentTab.growthBullets : activeStage.bullets
-
-  // Progreso visual del mini gráfico ascendente según etapa activa (0.2 -> 1.0)
-  const stageChartProgress = (activeNodeIdx + 1) / 5
-
-  // Observar visibilidad para activar el auto-play solo cuando la sección está en pantalla
-  useEffect(() => {
-    const el = sectionRef.current
-    if (!el) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setIsInView(entries[0]?.isIntersecting ?? false)
-      },
-      { threshold: 0.15 }
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-
-  // Ciclo suave automático (0 -> 100) mientras el usuario no manipule el slider
-  useEffect(() => {
-    if (!isAutoPlaying || !isInView || prefersReducedMotion) return
-
-    let rafId = 0
-    let lastTime = performance.now()
-    let holdTimer = 0
-
-    const tick = (now: number) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.05)
-      lastTime = now
-
-      setProgress((prev) => {
-        if (prev >= 100) {
-          holdTimer += dt
-          if (holdTimer >= 1.4) {
-            holdTimer = 0
-            return 0
-          }
-          return 100
-        }
-        // Recorre las 5 etapas con ritmo cómodo para leer cada tarjeta (~10s por ciclo)
-        return Math.min(prev + dt * 10, 100)
-      })
-
-      rafId = requestAnimationFrame(tick)
-    }
-
-    rafId = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(rafId)
-  }, [isAutoPlaying, isInView, prefersReducedMotion])
-
-  const handleSliderChange = (value: number) => {
-    setIsAutoPlaying(false)
-    setProgress(value)
+  const handlePrevStep = () => {
+    setActiveStepIndex((prev) => Math.max(0, prev - 1))
   }
 
-  const handleNodeSelect = (idx: number) => {
-    setIsAutoPlaying(false)
-    const centers = [10, 30, 50, 70, 95]
-    setProgress(centers[idx] ?? 50)
+  const handleNextStep = () => {
+    setActiveStepIndex((prev) => Math.min(PROCESS_STEPS.length - 1, prev + 1))
   }
-
-  const handleTabChange = (tabId: TabId) => {
-    setActiveTab(tabId)
-  }
-
-  // Progreso normalizado (0..1) por cada segmento del grafo
-  const seg12 = clamp(progress / 25, 0, 1)
-  const seg23 = clamp((progress - 22) / 26, 0, 1)
-  const seg34 = clamp((progress - 48) / 25, 0, 1)
-  const seg45 = clamp((progress - 72) / 24, 0, 1)
-  const branchProgress = clamp((progress - 12) / 48, 0.18, 1)
-
-  const isCompleted = activeNodeIdx === 4
 
   return (
-    <section
-      id="proceso"
-      ref={sectionRef}
-      className="relative overflow-hidden bg-[#06080d] pt-28 pb-24 text-white scroll-mt-16 md:pt-32"
-    >
-      {/* Grilla arquitectónica de puntos ultra sutil sobre #06080d */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.035)_1px,transparent_1px)] [background-size:24px_24px]"
-      />
+    <>
+      {/* =====================================================================
+          SECCIÓN 1: #proceso — 5 Nodos + Panel de Detalle Único
+         ===================================================================== */}
+      <section
+        id="proceso"
+        className="relative overflow-hidden bg-[#06080d] pt-28 pb-20 text-white scroll-mt-16"
+      >
+        {/* Grilla arquitectónica de puntos ultra sutil sobre #06080d */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.035)_1px,transparent_1px)] [background-size:24px_24px]"
+        />
 
-      {/* Glow ambiental profundo en azul marino y verde esmeralda */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[540px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,56,101,0.18)_0%,rgba(0,176,116,0.06)_45%,transparent_75%)] blur-[80px]"
-      />
+        {/* Glow ambiental sutil */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[760px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,56,101,0.16)_0%,rgba(0,176,116,0.06)_48%,transparent_75%)] blur-[80px]"
+        />
 
-      <div className="relative z-10 mx-auto max-w-[1300px] px-4 sm:px-6">
-        {/* Encabezado sobrio y centrado con aire suficiente debajo del Navbar fijo */}
-        <div className="mx-auto mb-12 max-w-3xl text-center sm:mb-14">
-          <span className="inline-block font-mono text-xs font-medium uppercase tracking-[0.2em] text-[#00B074]">
-            01 // CÓMO TRABAJAMOS
-          </span>
-          <h2 className="mt-3 text-balance text-3xl font-medium tracking-tight text-white sm:text-4xl md:text-5xl">
-            Del diagnóstico al crecimiento, sin fricción.
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-pretty text-sm leading-relaxed text-slate-400 sm:text-base">
-            Un proceso transparente diseñado para que veas resultados reales desde la primera semana.
-          </p>
-        </div>
-
-        {/* Zona del KWS Client Pathway + Conductos Animados Externos (Background Flow) */}
-        <div className="relative mx-auto max-w-6xl">
-          {/* Conductos SVG orgánicos tipo fibra óptica fluyendo por detrás hacia ambos costados */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-16 top-1/2 -z-0 hidden h-[540px] -translate-y-1/2 lg:block"
-          >
-            <svg
-              viewBox="0 0 1440 540"
-              fill="none"
-              preserveAspectRatio="none"
-              className="size-full"
-            >
-              <defs>
-                <linearGradient id="kwsFiberLeft" x1="0" y1="270" x2="420" y2="270" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#003865" stopOpacity="0.18" />
-                  <stop offset="45%" stopColor="#0A4D8C" stopOpacity="0.7" />
-                  <stop offset="100%" stopColor="#00B074" stopOpacity="0.95" />
-                </linearGradient>
-                <linearGradient id="kwsFiberRight" x1="1020" y1="270" x2="1440" y2="270" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#00B074" stopOpacity="0.95" />
-                  <stop offset="55%" stopColor="#0A4D8C" stopOpacity="0.7" />
-                  <stop offset="100%" stopColor="#003865" stopOpacity="0.18" />
-                </linearGradient>
-                <filter id="kwsFiberGlow" x="-15%" y="-15%" width="130%" height="130%">
-                  <feGaussianBlur stdDeviation="5" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
-              </defs>
-
-              {/* Conductos izquierdos convergiendo hacia el Engine */}
-              <g filter="url(#kwsFiberGlow)">
-                <path
-                  d="M -20 40 C 120 80, 140 250, 320 265"
-                  stroke="url(#kwsFiberLeft)"
-                  strokeWidth="7"
-                  strokeOpacity="0.28"
-                />
-                <path
-                  d="M -20 40 C 120 80, 140 250, 320 265"
-                  stroke="url(#kwsFiberLeft)"
-                  strokeWidth="2"
-                />
-                <path
-                  d="M -20 495 C 125 450, 145 290, 320 275"
-                  stroke="url(#kwsFiberLeft)"
-                  strokeWidth="7"
-                  strokeOpacity="0.28"
-                />
-                <path
-                  d="M -20 495 C 125 450, 145 290, 320 275"
-                  stroke="url(#kwsFiberLeft)"
-                  strokeWidth="2"
-                />
-                <path
-                  d="M -20 120 C 90 155, 130 258, 320 269"
-                  stroke="url(#kwsFiberLeft)"
-                  strokeWidth="1.2"
-                  strokeOpacity="0.5"
-                />
-                <path
-                  d="M -20 420 C 95 385, 130 282, 320 272"
-                  stroke="url(#kwsFiberLeft)"
-                  strokeWidth="1.2"
-                  strokeOpacity="0.5"
-                />
-              </g>
-
-              {/* Destellos animados recorriendo los conductos izquierdos */}
-              {!prefersReducedMotion && (
-                <g stroke="#6ee7b7" strokeWidth="2.4" strokeLinecap="round">
-                  <motion.path
-                    d="M -20 40 C 120 80, 140 250, 320 265"
-                    strokeDasharray="24 260"
-                    animate={{ strokeDashoffset: [284, 0] }}
-                    transition={{ duration: 4.2, ease: "linear", repeat: Infinity }}
-                    opacity={0.85}
-                  />
-                  <motion.path
-                    d="M -20 495 C 125 450, 145 290, 320 275"
-                    strokeDasharray="20 280"
-                    animate={{ strokeDashoffset: [300, 0] }}
-                    transition={{ duration: 5.0, ease: "linear", repeat: Infinity, delay: 1.2 }}
-                    opacity={0.75}
-                  />
-                </g>
-              )}
-
-              {/* Conductos derechos emergiendo desde el Engine */}
-              <g filter="url(#kwsFiberGlow)">
-                <path
-                  d="M 1120 265 C 1295 250, 1320 90, 1460 55"
-                  stroke="url(#kwsFiberRight)"
-                  strokeWidth="7"
-                  strokeOpacity="0.28"
-                />
-                <path
-                  d="M 1120 265 C 1295 250, 1320 90, 1460 55"
-                  stroke="url(#kwsFiberRight)"
-                  strokeWidth="2"
-                />
-                <path
-                  d="M 1120 275 C 1295 290, 1315 455, 1460 495"
-                  stroke="url(#kwsFiberRight)"
-                  strokeWidth="7"
-                  strokeOpacity="0.28"
-                />
-                <path
-                  d="M 1120 275 C 1295 290, 1315 455, 1460 495"
-                  stroke="url(#kwsFiberRight)"
-                  strokeWidth="2"
-                />
-                <path
-                  d="M 1120 270 C 1280 270, 1330 370, 1460 415"
-                  stroke="url(#kwsFiberRight)"
-                  strokeWidth="1.2"
-                  strokeOpacity="0.5"
-                />
-              </g>
-
-              {/* Destellos animados recorriendo los conductos derechos */}
-              {!prefersReducedMotion && (
-                <g stroke="#6ee7b7" strokeWidth="2.4" strokeLinecap="round">
-                  <motion.path
-                    d="M 1120 265 C 1295 250, 1320 90, 1460 55"
-                    strokeDasharray="22 260"
-                    animate={{ strokeDashoffset: [282, 0] }}
-                    transition={{ duration: 4.5, ease: "linear", repeat: Infinity, delay: 0.6 }}
-                    opacity={0.85}
-                  />
-                  <motion.path
-                    d="M 1120 275 C 1295 290, 1315 455, 1460 495"
-                    strokeDasharray="24 270"
-                    animate={{ strokeDashoffset: [294, 0] }}
-                    transition={{ duration: 4.8, ease: "linear", repeat: Infinity, delay: 1.8 }}
-                    opacity={0.8}
-                  />
-                </g>
-              )}
-            </svg>
+        <div className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6">
+          {/* Encabezado limpio y aireado */}
+          <div className="mx-auto mb-14 max-w-2xl text-center">
+            <span className="inline-block font-mono text-xs font-medium uppercase tracking-[0.2em] text-[#00B074]">
+              01 // CÓMO TRABAJAMOS
+            </span>
+            <h2 className="mt-3 text-balance text-3xl font-medium tracking-tight text-white sm:text-4xl md:text-5xl">
+              El camino a tu solución, paso a paso.
+            </h2>
           </div>
 
-          {/* Ventana Principal del KWS Client Pathway */}
-          <div className="relative z-10 mx-auto max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-[#0B101B]/90 shadow-[0_30px_90px_rgba(0,0,0,0.65)] backdrop-blur-xl">
-            {/* Barra superior técnica */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#080C15]/80 px-5 py-3.5 sm:px-6">
-              <span className="font-mono text-[11px] tracking-wider text-slate-400 sm:text-xs">
-                KWS CLIENT PATHWAY // TU CAMINO A LA SOLUCIÓN
-              </span>
-
-              <div className="flex items-center gap-2 font-mono text-[11px] tracking-wider text-[#00B074]">
-                <span className="relative flex size-2 items-center justify-center">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#00B074]/60" />
-                  <span className="relative inline-flex size-1.5 rounded-full bg-[#00B074]" />
-                </span>
-                <span>PROCESO ACTIVO</span>
-              </div>
+          {/* Fila superior: 5 Nodos conectados por una única línea de progreso en #00B074 */}
+          <div className="relative mb-10">
+            {/* Línea conectora horizontal (Desktop md+) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[10%] right-[10%] top-7 hidden h-[2px] bg-white/10 md:block"
+            >
+              <div
+                className="h-full bg-gradient-to-r from-[#003865] via-[#06827c] to-[#00B074] shadow-[0_0_12px_rgba(0,176,116,0.7)] transition-all duration-500 ease-out"
+                style={{ width: `${progressPercent}%` }}
+              />
             </div>
 
-            {/* Navegación por 3 Pestañas (Selector de tipo de proyecto) */}
-            <div
-              role="tablist"
-              aria-label="Tipo de proyecto KeyWay Solutions"
-              className="grid grid-cols-3 border-b border-white/10 bg-[#0A0F1A]/70 px-2 sm:flex sm:items-center sm:justify-center sm:gap-8 sm:px-6"
-            >
-              {TABS.map((tab) => {
-                const isActive = tab.id === activeTab
+            {/* Grid de 5 nodos (horizontal en desktop, lista limpia en mobile) */}
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-5 md:gap-2">
+              {PROCESS_STEPS.map((step, idx) => {
+                const Icon = step.icon
+                const isActive = idx === activeStepIndex
+                const isPassed = idx < activeStepIndex
+
                 return (
                   <button
-                    key={tab.id}
+                    key={step.id}
                     type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => handleTabChange(tab.id)}
+                    onClick={() => setActiveStepIndex(idx)}
+                    aria-current={isActive ? "step" : undefined}
                     className={cn(
-                      "relative py-3.5 text-center font-mono text-[11px] transition-colors duration-200 sm:px-2 sm:text-xs cursor-pointer",
+                      "group relative flex items-center gap-3.5 rounded-xl border p-3 text-left transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074] md:flex-col md:items-center md:gap-0 md:border-transparent md:bg-transparent md:p-0 md:text-center",
                       isActive
-                        ? "text-white font-medium"
-                        : "text-slate-400 hover:text-slate-200"
+                        ? "border-[#00B074]/50 bg-[#0B101B] md:border-transparent md:bg-transparent"
+                        : "border-white/10 bg-[#0B101B]/50 hover:border-white/20 md:border-transparent md:bg-transparent"
                     )}
                   >
-                    <span className="hidden sm:inline">{tab.tabLabel}</span>
-                    <span className="sm:hidden">{tab.shortTabLabel}</span>
-
-                    {isActive && (
-                      <motion.span
-                        layoutId="pathway-active-tab"
-                        transition={{ type: "spring", stiffness: 360, damping: 32 }}
-                        className="absolute inset-x-1 bottom-0 h-[2px] rounded-full bg-[#00B074] shadow-[0_0_12px_#00B074]"
-                      />
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-
-            {/* Lienzo del Grafo Interactivo */}
-            <div className="relative px-4 pt-6 pb-7 sm:px-6 sm:pt-7 sm:pb-8">
-              {/* Sutil resplandor radial interno detrás del flujo */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-1/2 h-64 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,176,116,0.08)_0%,rgba(0,56,101,0.08)_50%,transparent_75%)] blur-2xl"
-              />
-
-              {/* ====== VISTA DESKTOP (md+): Grafo Horizontal con Ramificaciones Superior e Inferior ====== */}
-              <div className="relative hidden md:block h-[420px] w-full">
-                {/* Rutas SVG animadas conectando los 5 nodos + rama superior (etapa) + rama inferior (CLI) */}
-                <svg
-                  viewBox="0 0 960 420"
-                  fill="none"
-                  preserveAspectRatio="none"
-                  className="pointer-events-none absolute inset-0 size-full"
-                >
-                  <defs>
-                    <linearGradient id="kwsPathActive" x1="80" y1="210" x2="880" y2="210" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#0A4D8C" />
-                      <stop offset="45%" stopColor="#08848A" />
-                      <stop offset="100%" stopColor="#00B074" />
-                    </linearGradient>
-                    <linearGradient id="kwsBranchGrad" x1="268" y1="210" x2="575" y2="68" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#0A4D8C" />
-                      <stop offset="55%" stopColor="#08848A" />
-                      <stop offset="100%" stopColor="#00B074" />
-                    </linearGradient>
-                    <filter id="kwsPathGlow" x="-10%" y="-25%" width="120%" height="150%">
-                      <feGaussianBlur stdDeviation="3.5" result="blur" />
-                      <feMerge>
-                        <feMergeNode in="blur" />
-                        <feMergeNode in="SourceGraphic" />
-                      </feMerge>
-                    </filter>
-                  </defs>
-
-                  {/* Pistas base sutiles */}
-                  <g stroke="rgba(255,255,255,0.08)" strokeWidth="4" strokeLinecap="round">
-                    <path d="M 122 210 L 236 210" />
-                    <path d="M 300 210 L 448 210" />
-                    <path d="M 512 210 L 650 210" />
-                    <path d="M 714 210 L 838 210" />
-                    {/* Rama superior hacia Tarjeta de Etapa */}
-                    <path d="M 294 210 C 378 210, 392 68, 574 68" />
-                    {/* Rama inferior hacia Mini Consola CLI */}
-                    <path d="M 294 210 C 378 210, 392 354, 574 354" />
-                  </g>
-
-                  {/* Rutas luminosas activadas dinámicamente por el progreso del slider */}
-                  <g
-                    stroke="url(#kwsPathActive)"
-                    strokeWidth="4.5"
-                    strokeLinecap="round"
-                    filter="url(#kwsPathGlow)"
-                  >
-                    <path
-                      d="M 122 210 L 236 210"
-                      pathLength={1}
-                      strokeDasharray="1"
-                      strokeDashoffset={1 - seg12}
-                      opacity={seg12 > 0.01 ? 1 : 0}
-                    />
-                    <path
-                      d="M 300 210 L 448 210"
-                      pathLength={1}
-                      strokeDasharray="1"
-                      strokeDashoffset={1 - seg23}
-                      opacity={seg23 > 0.01 ? 1 : 0}
-                    />
-                    <path
-                      d="M 512 210 L 650 210"
-                      pathLength={1}
-                      strokeDasharray="1"
-                      strokeDashoffset={1 - seg34}
-                      opacity={seg34 > 0.01 ? 1 : 0}
-                    />
-                    <path
-                      d="M 714 210 L 838 210"
-                      pathLength={1}
-                      strokeDasharray="1"
-                      strokeDashoffset={1 - seg45}
-                      opacity={seg45 > 0.01 ? 1 : 0}
-                    />
-                  </g>
-
-                  {/* Ramificaciones superior e inferior */}
-                  <g
-                    stroke="url(#kwsBranchGrad)"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                    filter="url(#kwsPathGlow)"
-                  >
-                    <path
-                      d="M 294 210 C 378 210, 392 68, 574 68"
-                      pathLength={1}
-                      strokeDasharray="1"
-                      strokeDashoffset={1 - branchProgress}
-                      opacity={0.95}
-                    />
-                    <path
-                      d="M 294 210 C 378 210, 392 354, 574 354"
-                      pathLength={1}
-                      strokeDasharray="1"
-                      strokeDashoffset={1 - branchProgress}
-                      opacity={0.95}
-                    />
-                  </g>
-
-                  {/* Destellos de pulso recorriendo los conductos iluminados */}
-                  {!prefersReducedMotion && (
-                    <g stroke="#a7f3d0" strokeWidth="2.2" strokeLinecap="round">
-                      {seg12 > 0.2 && (
-                        <motion.path
-                          d="M 122 210 L 236 210"
-                          strokeDasharray="14 110"
-                          animate={{ strokeDashoffset: [124, 0] }}
-                          transition={{ duration: 1.4, ease: "linear", repeat: Infinity }}
-                        />
+                    <div
+                      className={cn(
+                        "relative z-10 flex size-11 shrink-0 items-center justify-center rounded-xl border bg-[#0E1525] transition-all duration-300 md:size-14",
+                        isActive
+                          ? "border-[#00B074] text-[#00B074] shadow-[0_0_24px_rgba(0,176,116,0.35)] md:scale-105"
+                          : isPassed
+                            ? "border-[#00B074]/45 text-emerald-300"
+                            : "border-white/10 text-slate-400 group-hover:border-white/25 group-hover:text-slate-200"
                       )}
-                      {seg23 > 0.2 && (
-                        <motion.path
-                          d="M 300 210 L 448 210"
-                          strokeDasharray="14 140"
-                          animate={{ strokeDashoffset: [154, 0] }}
-                          transition={{ duration: 1.5, ease: "linear", repeat: Infinity }}
-                        />
-                      )}
-                      {seg34 > 0.2 && (
-                        <motion.path
-                          d="M 512 210 L 650 210"
-                          strokeDasharray="14 130"
-                          animate={{ strokeDashoffset: [144, 0] }}
-                          transition={{ duration: 1.5, ease: "linear", repeat: Infinity }}
-                        />
-                      )}
-                      {seg45 > 0.2 && (
-                        <motion.path
-                          d="M 714 210 L 838 210"
-                          strokeDasharray="14 120"
-                          animate={{ strokeDashoffset: [134, 0] }}
-                          transition={{ duration: 1.4, ease: "linear", repeat: Infinity }}
-                        />
-                      )}
-                      {branchProgress > 0.25 && (
-                        <>
-                          <motion.path
-                            d="M 294 210 C 378 210, 392 68, 574 68"
-                            strokeDasharray="16 280"
-                            animate={{ strokeDashoffset: [296, 0] }}
-                            transition={{ duration: 2.2, ease: "linear", repeat: Infinity }}
-                          />
-                          <motion.path
-                            d="M 294 210 C 378 210, 392 354, 574 354"
-                            strokeDasharray="16 280"
-                            animate={{ strokeDashoffset: [296, 0] }}
-                            transition={{ duration: 2.4, ease: "linear", repeat: Infinity, delay: 0.4 }}
-                          />
-                        </>
-                      )}
-                    </g>
-                  )}
-
-                  {/* Pequeñas flechas direccionales en las llegadas */}
-                  <g fill={branchProgress > 0.7 ? "#00B074" : "rgba(255,255,255,0.22)"}>
-                    <polygon points="572,63 581,68 572,73" />
-                    <polygon points="572,349 581,354 572,359" />
-                  </g>
-                </svg>
-
-                {/* Tarjeta Superior Dinámica: Qué pasa en esta etapa + gráfico de progreso en #00B074 */}
-                <div
-                  className={cn(
-                    "absolute right-3 top-1 z-20 flex w-[372px] items-center justify-between gap-3 rounded-xl border bg-[#0F1624]/95 p-3.5 shadow-[0_12px_35px_rgba(0,0,0,0.45)] transition-colors duration-300",
-                    isCompleted
-                      ? "border-[#00B074]/50 shadow-[0_0_24px_rgba(0,176,116,0.14)]"
-                      : "border-white/10"
-                  )}
-                >
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={`${activeTab}-stage-${activeStage.id}`}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.18 }}
-                      className="min-w-0 flex-1"
                     >
-                      <span className="mb-1.5 block font-mono text-[10px] font-medium tracking-wider text-[#00B074]">
-                        {activeStage.stageTag}
-                      </span>
-                      <ul className="space-y-1 text-[11px] leading-snug text-slate-200">
-                        {activeBullets.map((bullet) => (
-                          <li key={bullet} className="flex items-start gap-2">
-                            <span className="mt-1.5 size-1 shrink-0 rounded-full bg-[#00B074]" />
-                            <span>{bullet}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </motion.div>
-                  </AnimatePresence>
+                      <Icon className="size-5 md:size-6" />
+                    </div>
 
-                  {/* Mini gráfico SVG de progreso ascendente en #00B074 */}
-                  <div className="shrink-0">
-                    <svg width="74" height="44" viewBox="0 0 86 44" fill="none">
-                      <defs>
-                        <linearGradient id="kwsSparkFill" x1="0" y1="0" x2="0" y2="44" gradientUnits="userSpaceOnUse">
-                          <stop offset="0%" stopColor="#00B074" stopOpacity="0.35" />
-                          <stop offset="100%" stopColor="#00B074" stopOpacity="0" />
-                        </linearGradient>
-                      </defs>
-                      <path
-                        d="M 4 36 L 18 29 L 34 31 L 50 19 L 64 21 L 82 6 L 82 42 L 4 42 Z"
-                        fill="url(#kwsSparkFill)"
-                      />
-                      <motion.path
-                        d="M 4 36 L 18 29 L 34 31 L 50 19 L 64 21 L 82 6"
-                        stroke="#00B074"
-                        strokeWidth="2.3"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        initial={{ pathLength: 0.2 }}
-                        animate={{ pathLength: stageChartProgress }}
-                        transition={{ duration: 0.28 }}
-                      />
-                      <circle cx="82" cy="6" r="2.8" fill="#6ee7b7" />
-                    </svg>
-                  </div>
-                </div>
-
-                {/* Fila Central: 5 Nodos del Recorrido con el Cliente (centrados exactos en y=210px) */}
-                {PROCESS_STAGES.map((stage, idx) => {
-                  const Icon = stage.icon
-                  const isCurrent = idx === activeNodeIdx
-                  const isPassed = idx < activeNodeIdx
-
-                  return (
-                    <button
-                      key={stage.id}
-                      type="button"
-                      onClick={() => handleNodeSelect(idx)}
-                      style={{ left: `${NODE_X_PERCENTS[idx]}%` }}
-                      className="group absolute top-[182px] z-20 flex w-[136px] -translate-x-1/2 flex-col items-center text-center focus:outline-none cursor-pointer"
-                    >
-                      <div
-                        className={cn(
-                          "relative flex size-14 items-center justify-center rounded-xl border bg-[#111827] transition-all duration-300",
-                          isCurrent
-                            ? "scale-105 border-[#00B074] text-[#00B074] shadow-[0_0_26px_rgba(0,176,116,0.35)]"
-                            : isPassed
-                              ? "border-[#00B074]/45 text-emerald-300 shadow-[0_0_12px_rgba(0,176,116,0.12)]"
-                              : "border-white/10 text-slate-400 group-hover:border-white/25 group-hover:text-slate-200"
-                        )}
-                      >
-                        {isCurrent && (
-                          <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute -inset-1 rounded-[14px] border border-[#00B074]/35 animate-pulse"
-                          />
-                        )}
-                        <Icon className="size-6" />
-                      </div>
-
+                    <div className="min-w-0 flex-1 md:mt-3.5 md:flex-none">
                       <span
                         className={cn(
-                          "mt-2.5 text-xs font-medium leading-tight transition-colors duration-200",
-                          isCurrent
+                          "block text-sm font-medium leading-snug transition-colors md:text-xs",
+                          isActive
                             ? "text-white"
                             : isPassed
                               ? "text-slate-200"
                               : "text-slate-400 group-hover:text-slate-200"
                         )}
                       >
-                        {stage.label}
+                        {step.label}
                       </span>
                       <span
                         className={cn(
-                          "mt-0.5 text-[10px] leading-tight transition-colors duration-200",
-                          isCurrent ? "text-[#00B074]/90" : "text-slate-500"
+                          "mt-0.5 block text-xs leading-snug transition-colors md:text-[11px]",
+                          isActive ? "text-[#00B074]" : "text-slate-500"
                         )}
                       >
-                        {stage.subtitle}
+                        {step.subtitle}
                       </span>
-                    </button>
-                  )
-                })}
-
-                {/* Tarjeta Inferior Dinámica: Mini Consola / Resumen de Entregable en vivo */}
-                <div
-                  className={cn(
-                    "absolute bottom-2 right-3 z-20 w-[372px] overflow-hidden rounded-xl border bg-[#080C15]/95 shadow-[0_12px_35px_rgba(0,0,0,0.45)] transition-colors duration-300",
-                    isCompleted
-                      ? "border-[#00B074]/45 shadow-[0_0_22px_rgba(0,176,116,0.12)]"
-                      : "border-white/10"
-                  )}
-                >
-                  {/* Barra superior con 3 puntos macOS y estado dinámico */}
-                  <div className="flex items-center justify-between border-b border-white/10 bg-[#0D1322] px-3 py-2">
-                    <div className="flex items-center gap-1.5">
-                      <span className="size-2.5 rounded-full bg-[#ff5f56]/85" />
-                      <span className="size-2.5 rounded-full bg-[#ffbd2e]/85" />
-                      <span className="size-2.5 rounded-full bg-[#27c93f]/85" />
                     </div>
-                    <span
-                      className={cn(
-                        "font-mono text-[10px] transition-colors duration-200",
-                        activeStage.highlightStatus
-                          ? "font-semibold text-[#00B074]"
-                          : "text-emerald-400/90"
-                      )}
-                    >
-                      {activeStage.cliStatus}
+
+                    <span className="font-mono text-[11px] text-[#00B074]/80 md:hidden">
+                      0{step.id}
                     </span>
-                  </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
 
-                  {/* Comando legible que cambia en cada paso */}
-                  <div className="px-3.5 py-3 font-mono text-[11px] text-slate-300 truncate">
-                    <span className="mr-1.5 text-slate-500">$</span>
-                    <span>{activeStage.cliCommandBase} </span>
-                    <span className="text-[#00B074]">{activeStage.cliCommandFlag}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* ====== VISTA MOBILE (< md): Flujo Vertical Limpio sin Desbordes ====== */}
-              <div className="flex flex-col gap-5 md:hidden">
-                {/* Flujo vertical de 5 pasos */}
-                <div className="relative pl-1">
-                  {PROCESS_STAGES.map((stage, idx) => {
-                    const Icon = stage.icon
-                    const isCurrent = idx === activeNodeIdx
-                    const isPassed = idx < activeNodeIdx
-                    const isLast = idx === PROCESS_STAGES.length - 1
-
-                    return (
-                      <div key={`mob-stage-${stage.id}`} className="relative flex items-start gap-3.5">
-                        {!isLast && (
-                          <div
-                            aria-hidden="true"
-                            className="absolute left-5 top-11 bottom-0 w-0.5 -translate-x-1/2 bg-white/10"
-                          >
-                            <div
-                              className="w-full bg-gradient-to-b from-[#0A4D8C] to-[#00B074] transition-all duration-300"
-                              style={{
-                                height: isPassed ? "100%" : isCurrent ? "55%" : "0%",
-                              }}
-                            />
-                          </div>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() => handleNodeSelect(idx)}
-                          className={cn(
-                            "relative z-10 flex size-10 shrink-0 items-center justify-center rounded-xl border bg-[#111827] transition-all duration-300",
-                            isCurrent
-                              ? "border-[#00B074] text-[#00B074] shadow-[0_0_18px_rgba(0,176,116,0.3)]"
-                              : isPassed
-                                ? "border-[#00B074]/45 text-emerald-300"
-                                : "border-white/10 text-slate-400"
-                          )}
-                        >
-                          <Icon className="size-4.5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleNodeSelect(idx)}
-                          className={cn(
-                            "mb-3 flex-1 rounded-xl border px-3.5 py-2.5 text-left transition-colors duration-200",
-                            isCurrent
-                              ? "border-[#00B074]/45 bg-[#111827]/95"
-                              : "border-white/10 bg-[#0F1624]/60"
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className={cn("text-xs font-medium", isCurrent ? "text-white" : "text-slate-300")}>
-                              {stage.label}
-                            </span>
-                            <span className="font-mono text-[10px] text-[#00B074]">
-                              0{idx + 1}
-                            </span>
-                          </div>
-                          <span className="mt-0.5 block text-[11px] text-slate-400">
-                            {stage.subtitle}
-                          </span>
-                        </button>
-                      </div>
-                    )
-                  })}
-                </div>
-
-                {/* Tarjeta de Etapa Mobile */}
-                <div className="rounded-xl border border-white/10 bg-[#0F1624] p-3.5">
-                  <span className="mb-2 block font-mono text-[10px] font-medium tracking-wider text-[#00B074]">
-                    {activeStage.stageTag}
+          {/* Un único Panel de Detalle amplio y limpio */}
+          <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-8 shadow-[0_24px_70px_rgba(0,0,0,0.45)] md:p-10">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentStep.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22, ease: "easeOut" }}
+                className="grid grid-cols-1 items-start gap-8 md:grid-cols-12 md:gap-10"
+              >
+                {/* Columna izquierda: Explicación clara y humana */}
+                <div className="md:col-span-7">
+                  <span className="inline-block font-mono text-xs font-medium tracking-wider text-[#00B074]">
+                    {currentStep.eyebrow}
                   </span>
-                  <ul className="space-y-1.5 text-xs text-slate-200">
-                    {activeBullets.map((bullet) => (
-                      <li key={`m-${bullet}`} className="flex items-start gap-2">
-                        <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#00B074]" />
-                        <span>{bullet}</span>
+
+                  <h3 className="mt-3 text-balance text-2xl font-medium tracking-tight text-white sm:text-3xl">
+                    {currentStep.title}
+                  </h3>
+
+                  <p className="mt-4 text-pretty text-sm leading-relaxed text-slate-300 sm:text-base">
+                    {currentStep.description}
+                  </p>
+                </div>
+
+                {/* Columna derecha: Qué te llevás / Entregables */}
+                <div className="rounded-xl border border-white/10 bg-[#080C15]/80 p-5 md:col-span-5 md:p-6">
+                  <span className="block font-mono text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                    Qué te llevás en esta etapa
+                  </span>
+
+                  <ul className="mt-4 space-y-3.5">
+                    {currentStep.deliverables.map((item) => (
+                      <li
+                        key={item}
+                        className="flex items-start gap-3 text-sm leading-snug text-slate-200"
+                      >
+                        <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border border-[#00B074]/35 bg-[#00B074]/10 text-[#00B074]">
+                          <Check className="size-3.5" />
+                        </span>
+                        <span>{item}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
+              </motion.div>
+            </AnimatePresence>
 
-                {/* Mini Consola Mobile */}
-                <div className="overflow-hidden rounded-xl border border-white/10 bg-[#080C15]">
-                  <div className="flex items-center justify-between border-b border-white/10 bg-[#0D1322] px-3 py-2">
-                    <div className="flex items-center gap-1.5">
-                      <span className="size-2 rounded-full bg-[#ff5f56]/85" />
-                      <span className="size-2 rounded-full bg-[#ffbd2e]/85" />
-                      <span className="size-2 rounded-full bg-[#27c93f]/85" />
-                    </div>
-                    <span className="font-mono text-[10px] text-[#00B074]">
-                      {activeStage.cliStatus}
-                    </span>
-                  </div>
-                  <div className="overflow-x-auto px-3.5 py-2.5 font-mono text-[11px] text-slate-300 whitespace-nowrap">
-                    <span className="mr-1.5 text-slate-500">$</span>
-                    <span>{activeStage.cliCommandBase} </span>
-                    <span className="text-[#00B074]">{activeStage.cliCommandFlag}</span>
-                  </div>
-                </div>
-              </div>
+            {/* Controles minimalistas en la esquina inferior del panel */}
+            <div className="mt-8 flex items-center justify-between border-t border-white/10 pt-5">
+              <span className="font-mono text-xs text-slate-500">
+                Paso 0{currentStep.id} / 0{PROCESS_STEPS.length}
+              </span>
 
-              {/* Slider Interactivo Real en Píldora Flotante */}
-              <div className="mt-6 flex justify-center md:mt-5">
-                <div className="w-full max-w-[360px] rounded-full border border-white/10 bg-[#0F1624] px-5 py-3 shadow-xl">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="flex-1 text-center font-mono text-[11px] text-slate-300">
-                      ← Desliza para recorrer el proceso →
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setIsAutoPlaying((v) => !v)}
-                      aria-label={isAutoPlaying ? "Pausar recorrido automático" : "Reanudar recorrido automático"}
-                      title={isAutoPlaying ? "Pausar recorrido" : "Reanudar recorrido"}
-                      className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-400 transition-colors hover:border-[#00B074]/50 hover:text-[#00B074] cursor-pointer"
-                    >
-                      {isAutoPlaying ? <Pause className="size-2.5" /> : <Play className="size-2.5" />}
-                    </button>
-                  </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handlePrevStep}
+                  disabled={activeStepIndex === 0}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.02] px-3.5 py-2 font-mono text-xs text-slate-300 transition-colors hover:border-white/25 hover:text-white disabled:pointer-events-none disabled:opacity-35 cursor-pointer"
+                >
+                  <ArrowLeft className="size-3.5" />
+                  <span>Anterior</span>
+                </button>
 
-                  {/* Barra customizada en degradado #003865 -> #00B074 + manejador circular con halo esmeralda */}
-                  <div className="relative flex h-5 items-center">
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#003865] via-[#067a7e] to-[#00B074]"
-                        style={{ width: `${progress}%` }}
-                      />
-                    </div>
-
-                    <div
-                      aria-hidden="true"
-                      style={{ left: `${progress}%` }}
-                      className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
-                    >
-                      <span className="flex size-4 items-center justify-center rounded-full border-2 border-[#00B074] bg-white shadow-[0_0_14px_rgba(0,176,116,0.85)]">
-                        <span className="size-1.5 rounded-full bg-[#00B074]" />
-                      </span>
-                    </div>
-
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={1}
-                      value={Math.round(progress)}
-                      aria-label="Recorrer las 5 etapas del proceso de trabajo"
-                      onPointerDown={() => setIsAutoPlaying(false)}
-                      onChange={(e) => handleSliderChange(Number(e.target.value))}
-                      className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
-                    />
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleNextStep}
+                  disabled={activeStepIndex === PROCESS_STEPS.length - 1}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#00B074]/35 bg-[#00B074]/10 px-3.5 py-2 font-mono text-xs font-medium text-[#00B074] transition-colors hover:border-[#00B074] hover:bg-[#00B074]/20 disabled:pointer-events-none disabled:opacity-35 cursor-pointer"
+                >
+                  <span>Siguiente</span>
+                  <ArrowRight className="size-3.5" />
+                </button>
               </div>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* 5. Bloque #soluciones debajo del Engine (Tarjetas Comerciales B2B dinámicas) */}
-        <div id="soluciones" className="mx-auto mt-10 max-w-5xl scroll-mt-24">
+      {/* =====================================================================
+          SECCIÓN 2: #soluciones — Independiente con 3 Pestañas + 3 Tarjetas
+         ===================================================================== */}
+      <section
+        id="soluciones"
+        className="relative overflow-hidden bg-[#06080d] py-20 text-white scroll-mt-20 sm:py-24"
+      >
+        {/* Grilla arquitectónica continua */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.03)_1px,transparent_1px)] [background-size:24px_24px]"
+        />
+
+        <div className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6">
+          {/* Encabezado propio de Soluciones */}
+          <div className="mx-auto mb-10 max-w-2xl text-center">
+            <span className="inline-block font-mono text-xs font-medium uppercase tracking-[0.2em] text-[#00B074]">
+              02 // SOLUCIONES
+            </span>
+            <h2 className="mt-3 text-balance text-3xl font-medium tracking-tight text-white sm:text-4xl">
+              Soluciones construidas a medida.
+            </h2>
+          </div>
+
+          {/* 3 Pestañas interactivas directamente arriba de las 3 tarjetas comerciales */}
+          <div className="mb-8 flex justify-center">
+            <div
+              role="tablist"
+              aria-label="Categorías de soluciones KeyWay Solutions"
+              className="inline-grid w-full max-w-2xl grid-cols-3 rounded-xl border border-white/10 bg-[#0B101B] p-1.5 sm:inline-flex sm:w-auto sm:gap-1"
+            >
+              {SOLUTION_CATEGORIES.map((category) => {
+                const isActive = category.id === activeSolutionTab
+                return (
+                  <button
+                    key={category.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveSolutionTab(category.id)}
+                    className={cn(
+                      "relative rounded-lg px-3 py-2.5 text-center font-mono text-[11px] transition-colors duration-200 sm:px-5 sm:text-xs cursor-pointer",
+                      isActive
+                        ? "text-white font-medium"
+                        : "text-slate-400 hover:text-slate-200"
+                    )}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="solutions-active-tab"
+                        transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                        className="absolute inset-0 rounded-lg border border-[#00B074]/45 bg-[#00B074]/12 shadow-[0_0_16px_rgba(0,176,116,0.16)]"
+                      />
+                    )}
+                    <span className="relative z-10 hidden sm:inline">
+                      {category.tabLabel}
+                    </span>
+                    <span className="relative z-10 sm:hidden">
+                      {category.shortTabLabel}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* 3 Tarjetas comerciales actualizándose al instante justo debajo de las pestañas */}
           <AnimatePresence mode="wait">
             <motion.div
-              key={currentTab.id}
-              initial={{ opacity: 0, y: 8 }}
+              key={currentSolution.id}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
+              exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.22 }}
               className="grid grid-cols-1 gap-4 md:grid-cols-3"
             >
-              {currentTab.commercialCards.map((card, i) => (
+              {currentSolution.cards.map((card, i) => (
                 <article
                   key={card.title}
-                  className="group rounded-xl border border-white/10 bg-[#0B101B]/75 p-5 transition-colors duration-200 hover:border-[#00B074]/35 hover:bg-[#0E1524]/90"
+                  className="group rounded-xl border border-white/10 bg-[#0B101B]/85 p-6 transition-all duration-200 hover:border-[#00B074]/40 hover:bg-[#0E1524]"
                 >
-                  <div className="mb-2 flex items-center justify-between">
-                    <h3 className="text-sm font-medium tracking-tight text-white">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="text-base font-medium tracking-tight text-white">
                       {card.title}
                     </h3>
-                    <span className="font-mono text-[10px] text-[#00B074]/80">
+                    <span className="font-mono text-[11px] text-[#00B074]/85">
                       0{i + 1}
                     </span>
                   </div>
-                  <p className="text-xs leading-relaxed text-slate-400">
+                  <p className="text-sm leading-relaxed text-slate-400">
                     {card.description}
                   </p>
                 </article>
@@ -1062,8 +494,8 @@ export function Services() {
             </motion.div>
           </AnimatePresence>
 
-          {/* Enlace técnico sutil centrado hacia #contacto */}
-          <div className="mt-9 flex justify-center">
+          {/* CTA inferior centrado hacia #contacto */}
+          <div className="mt-10 flex justify-center">
             <a
               href="#contacto"
               className="group inline-flex items-center gap-2 font-mono text-xs font-medium tracking-wide text-slate-300 transition-colors duration-200 hover:text-[#00B074]"
@@ -1073,8 +505,8 @@ export function Services() {
             </a>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   )
 }
 
