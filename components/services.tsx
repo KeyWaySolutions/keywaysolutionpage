@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from "framer-motion"
 import {
   MessageSquare,
   Compass,
@@ -81,7 +81,12 @@ function getActiveNodeIndex(progress: number): number {
   return 4
 }
 
-export function Services() {
+interface ServicesProps {
+  portalMode?: boolean
+  contentStyle?: MotionStyle
+}
+
+export function Services({ portalMode = false, contentStyle }: ServicesProps = {}) {
   const sectionRef = useRef<HTMLElement>(null)
   const prefersReducedMotion = Boolean(useReducedMotion())
 
@@ -160,9 +165,14 @@ export function Services() {
 
   return (
     <section
-      id="proceso"
+      id={portalMode ? undefined : "proceso"}
       ref={sectionRef}
-      className="relative overflow-hidden bg-[#06080d] pt-16 pb-20 text-white scroll-mt-12 md:pt-20"
+      className={cn(
+        "relative overflow-hidden bg-[#06080d] text-white",
+        portalMode
+          ? "flex h-full w-full items-center justify-center overflow-y-auto pt-14 pb-5 sm:pt-16 sm:pb-6"
+          : "pt-16 pb-20 scroll-mt-12 md:pt-20"
+      )}
     >
       {/* Grilla arquitectónica de puntos ultra sutil sobre #06080d */}
       <div
@@ -177,15 +187,15 @@ export function Services() {
       />
 
       <motion.div
-        initial={prefersReducedMotion ? undefined : { opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.12 }}
-        transition={{ duration: 0.45, ease: "easeOut" }}
-        className="relative z-10 mx-auto w-full max-w-[1300px] px-4 sm:px-6"
+        style={contentStyle}
+        className={cn(
+          "relative z-10 mx-auto w-full max-w-[1300px] px-4 sm:px-6",
+          portalMode && "my-auto will-change-transform"
+        )}
       >
         {/* Encabezado limpio: únicamente el título principal */}
-        <div className="mx-auto mb-8 max-w-3xl text-center sm:mb-10">
-          <h2 className="text-balance text-3xl font-medium tracking-tight text-white sm:text-4xl md:text-[2.75rem] md:leading-[1.12]">
+        <div className={cn("mx-auto max-w-3xl text-center", portalMode ? "mb-4 sm:mb-7" : "mb-8 sm:mb-10")}>
+          <h2 className="text-balance text-2xl font-medium tracking-tight text-white sm:text-4xl md:text-[2.6rem] md:leading-[1.12]">
             Del diagnóstico al crecimiento, sin fricción.
           </h2>
         </div>
@@ -343,7 +353,7 @@ export function Services() {
             </div>
 
             {/* Lienzo principal balanceado para entrar en una sola pantalla de escritorio */}
-            <div className="relative px-4 pt-6 pb-6 sm:px-6 sm:pt-7 sm:pb-7">
+            <div className="relative px-4 pt-4 pb-5 sm:px-6 sm:pt-6 sm:pb-6">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,176,116,0.08)_0%,rgba(0,56,101,0.08)_50%,transparent_75%)] blur-2xl"
@@ -570,7 +580,7 @@ export function Services() {
               </div>
 
               {/* ====== VISTA MOBILE (< md): Flujo Vertical Limpio + Único Globo Descriptivo ====== */}
-              <div className="flex flex-col gap-4 md:hidden">
+              <div className="flex flex-col gap-3 md:hidden">
                 <div className="relative pl-1">
                   {PROCESS_STAGES.map((stage, idx) => {
                     const Icon = stage.icon
@@ -579,11 +589,11 @@ export function Services() {
                     const isLast = idx === PROCESS_STAGES.length - 1
 
                     return (
-                      <div key={`mob-stage-${stage.id}`} className="relative flex items-start gap-3.5">
+                      <div key={`mob-stage-${stage.id}`} className="relative flex items-start gap-3">
                         {!isLast && (
                           <div
                             aria-hidden="true"
-                            className="absolute left-5 top-11 bottom-0 w-0.5 -translate-x-1/2 bg-white/10"
+                            className="absolute left-4.5 top-9 bottom-0 w-0.5 -translate-x-1/2 bg-white/10"
                           >
                             <div
                               className="w-full bg-gradient-to-b from-[#0A4D8C] to-[#00B074] transition-all duration-300"
@@ -598,7 +608,7 @@ export function Services() {
                           type="button"
                           onClick={() => handleNodeSelect(idx)}
                           className={cn(
-                            "relative z-10 flex size-10 shrink-0 items-center justify-center rounded-xl border bg-[#111827] transition-all duration-300",
+                            "relative z-10 flex size-9 shrink-0 items-center justify-center rounded-xl border bg-[#111827] transition-all duration-300",
                             isCurrent
                               ? "border-[#00B074] text-[#00B074] shadow-[0_0_18px_rgba(0,176,116,0.3)]"
                               : isPassed
@@ -606,14 +616,14 @@ export function Services() {
                                 : "border-white/10 text-slate-400"
                           )}
                         >
-                          <Icon className="size-4.5" />
+                          <Icon className="size-4" />
                         </button>
 
                         <button
                           type="button"
                           onClick={() => handleNodeSelect(idx)}
                           className={cn(
-                            "mb-2.5 flex-1 rounded-xl border px-3.5 py-2.5 text-left transition-colors duration-200",
+                            "mb-1.5 flex-1 rounded-xl border px-3 py-2 text-left transition-colors duration-200",
                             isCurrent
                               ? "border-[#00B074]/45 bg-[#111827]/95"
                               : "border-white/10 bg-[#0F1624]/60"
@@ -634,8 +644,8 @@ export function Services() {
                 </div>
 
                 {/* Único Globo Descriptivo Mobile */}
-                <div className="rounded-xl border border-[#00B074]/30 bg-[#0F1624] p-4">
-                  <div className="mb-1.5 flex items-center gap-2">
+                <div className="rounded-xl border border-[#00B074]/30 bg-[#0F1624] p-3.5">
+                  <div className="mb-1 flex items-center gap-2">
                     <span className="font-mono text-xs font-medium text-[#00B074]">
                       0{activeStage.id}
                     </span>
@@ -651,7 +661,7 @@ export function Services() {
               </div>
 
               {/* Slider Interactivo Real en Píldora Flotante */}
-              <div className="mt-6 flex justify-center">
+              <div className="mt-4 sm:mt-5 flex justify-center">
                 <div className="w-full max-w-[360px] rounded-full border border-white/10 bg-[#0F1624] px-5 py-3 shadow-xl">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="flex-1 text-center font-mono text-[11px] text-slate-300">

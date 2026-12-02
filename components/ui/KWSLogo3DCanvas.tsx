@@ -213,21 +213,22 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
     group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, targetRotY, 0.08)
     group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, targetRotX, 0.08)
 
-    // 0.05 -> 0.82: zoom acelerado directo hacia el hueco de la cerradura dentro de la W
-    const expandRaw = THREE.MathUtils.clamp((progress - 0.05) / 0.77, 0, 1)
+    // 0.05 -> 0.85: zoom exponencial apuntando directo al centro del orificio de la cerradura (50%, ~47%)
+    const expandRaw = THREE.MathUtils.clamp((progress - 0.05) / 0.8, 0, 1)
     const expandCurve = Math.pow(expandRaw, 2.05)
-    const centerAlign = THREE.MathUtils.clamp((progress - 0.04) / 0.28, 0, 1)
+    const centerAlign = THREE.MathUtils.clamp((progress - 0.04) / 0.26, 0, 1)
 
-    const targetScale = reducedMotion ? 1 : 1 + expandCurve * 24
+    const targetScale = reducedMotion ? 1 : 1 + expandCurve * 26
     const floatY = reducedMotion ? 0 : Math.sin(t * 1.15) * 0.08 * idleInfluence
 
-    // Compensar la posición del hueco de la cerradura (localX ≈ +0.07, localY ≈ -0.06) para que
-    // el centro exacto de la pantalla apunte directo al orificio y las letras pasen por los bordes
+    // Mantener el círculo de la cerradura (localX ≈ +0.07, localY ≈ -0.05) alineado al centro óptico (50%, 47%)
+    // para que las letras se abran y salgan limpiamente por los costados del viewport
+    const opticalCenterY = 0.18
     const targetPosX = reducedMotion ? 0 : -0.07 * targetScale * centerAlign
     const targetPosY =
-      BASE_LOGO_Y * (1 - centerAlign) +
+      THREE.MathUtils.lerp(BASE_LOGO_Y, opticalCenterY, centerAlign) +
       floatY +
-      (reducedMotion ? 0 : 0.06 * targetScale * centerAlign)
+      (reducedMotion ? 0 : 0.05 * targetScale * centerAlign)
 
     group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x, targetScale, 0.18))
     group.position.x = THREE.MathUtils.lerp(group.position.x, targetPosX, 0.16)
@@ -235,7 +236,7 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
 
     // Acercamiento rápido de la cámara en Z acompañando la travesía por la cerradura
     const baseZ = baseCameraZRef.current
-    const targetCamZ = reducedMotion ? baseZ : THREE.MathUtils.lerp(baseZ, 4.8, expandCurve)
+    const targetCamZ = reducedMotion ? baseZ : THREE.MathUtils.lerp(baseZ, 4.6, expandCurve)
     camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.18)
 
     // Desvanecer ContactShadows rápidamente en 0.00 -> 0.20
