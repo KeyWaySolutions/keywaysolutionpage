@@ -70,20 +70,23 @@ export function Hero() {
   const prefersReducedMotion = Boolean(useReducedMotion())
   const [isVisible, setIsVisible] = useState(true)
 
-  // Riel de scroll continuo 0 -> 1 a lo largo de los 240vh del Hero
+  // Riel de scroll continuo 0 -> 1 a lo largo de los 150vh (135vh en mobile) del Hero
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ["start start", "end end"],
   })
 
-  // 0.00 -> 0.25 (Despeje): eslogan, botón, haz de luz y grilla blanca se desvanecen suavemente
-  const uiOpacity = useTransform(scrollYProgress, [0, 0.25], [1, 0])
-  const uiTranslateY = useTransform(scrollYProgress, [0, 0.25], [0, 26])
-  const gridOpacity = useTransform(scrollYProgress, [0, 0.25], [1, 0])
-  const beamOpacity = useTransform(scrollYProgress, [0, 0.25], [1, 0])
+  // 0.00 -> 0.20 (Despeje rápido): eslogan, botón, haz de luz y grilla blanca desaparecen sin demora
+  const uiOpacity = useTransform(scrollYProgress, [0, 0.2], [1, 0])
+  const uiTranslateY = useTransform(scrollYProgress, [0, 0.2], [0, 22])
+  const gridOpacity = useTransform(scrollYProgress, [0, 0.2], [1, 0])
+  const beamOpacity = useTransform(scrollYProgress, [0, 0.2], [1, 0])
 
-  // 0.55 -> 0.90 (Oscurecimiento total): fundido continuo hacia #06080d (fondo exacto de #servicios)
-  const darkOverlayOpacity = useTransform(scrollYProgress, [0.55, 0.9], [0, 1])
+  // 0.38 -> 0.78 (Portal oscuro sólido #06080d desde el centro de la cerradura — cero velo gris)
+  const portalScale = useTransform(scrollYProgress, [0.38, 0.78], [0, 1])
+
+  // 0.72 -> 0.88 (Salida limpia del Canvas 3D una vez cubierto por #06080d)
+  const canvasOpacity = useTransform(scrollYProgress, [0.72, 0.88], [1, 0])
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -124,7 +127,7 @@ export function Hero() {
     <section
       id="inicio"
       ref={heroRef}
-      className="relative h-[240vh] bg-white"
+      className="relative h-[135vh] md:h-[150vh] bg-white"
     >
       {/* Escenario fijado a la pantalla durante la coreografía Zoom-to-Dark */}
       <div className="sticky top-0 h-screen w-full overflow-hidden bg-gradient-to-b from-[#FFFFFF] via-[#FCFDFF] to-[#F4F7FA] text-slate-900">
@@ -258,7 +261,7 @@ export function Hero() {
           </div>
         </motion.div>
 
-        {/* 2. Sutil haz de luz esmeralda detrás del calado de la cerradura (se despeja en 0.00 -> 0.25) */}
+        {/* 2. Sutil haz de luz esmeralda detrás del calado de la cerradura (se despeja en 0.00 -> 0.20) */}
         <motion.div
           aria-hidden="true"
           style={{ opacity: beamOpacity }}
@@ -267,17 +270,31 @@ export function Hero() {
           <div className="mt-16 h-[220px] w-[280px] sm:h-[260px] sm:w-[340px] rounded-full bg-[radial-gradient(ellipse_55%_75%_at_50%_28%,rgba(0,229,155,0.34)_0%,rgba(0,176,116,0.16)_45%,transparent_78%)] blur-[26px]" />
         </motion.div>
 
-        {/* 3. Escena 3D a pantalla completa (permite expansión exponencial sin recortes) */}
-        <div className="absolute inset-0 z-20">
+        {/* 2.5. Portal radial sólido #06080d que nace en el centro de la cerradura (0.38 -> 0.78, sin velo gris) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[15] flex items-center justify-center overflow-hidden"
+        >
+          <motion.div
+            style={{ scale: portalScale }}
+            className="h-[260vmax] w-[260vmax] shrink-0 rounded-full bg-[radial-gradient(circle,#06080d_0%,#06080d_94%,transparent_100%)] will-change-transform"
+          />
+        </div>
+
+        {/* 3. Escena 3D a pantalla completa (se desvanece limpiamente en 0.72 -> 0.88) */}
+        <motion.div
+          style={{ opacity: canvasOpacity }}
+          className="absolute inset-0 z-20 will-change-opacity"
+        >
           <KWSLogo3DCanvas
             mouseRef={mouseRef}
             scrollProgress={scrollYProgress}
             reducedMotion={prefersReducedMotion}
             isVisible={isVisible}
           />
-        </div>
+        </motion.div>
 
-        {/* 4. Eslogan y CTA único (se desvanecen y bajan suavemente en 0.00 -> 0.25) */}
+        {/* 4. Eslogan y CTA único (se desvanecen y bajan suavemente en 0.00 -> 0.20) */}
         <motion.div
           style={{ opacity: uiOpacity, y: uiTranslateY }}
           className="pointer-events-none absolute inset-x-0 bottom-[11vh] sm:bottom-[12vh] md:bottom-[13vh] z-30 mx-auto flex max-w-4xl flex-col items-center px-5 text-center"
@@ -310,13 +327,6 @@ export function Hero() {
             </a>
           </div>
         </motion.div>
-
-        {/* 5. Capa de oscurecimiento total Zoom-to-Dark (0.55 -> 0.90 hacia #06080d, igual a #servicios) */}
-        <motion.div
-          aria-hidden="true"
-          style={{ opacity: darkOverlayOpacity }}
-          className="pointer-events-none absolute inset-0 z-40 bg-[#06080d]"
-        />
       </div>
     </section>
   )

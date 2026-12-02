@@ -168,7 +168,7 @@ export function Services() {
     <section
       id="proceso"
       ref={sectionRef}
-      className="relative flex min-h-screen items-center overflow-hidden bg-[#06080d] py-20 text-white scroll-mt-12 sm:py-24"
+      className="relative overflow-hidden bg-[#06080d] pt-16 pb-20 text-white scroll-mt-12 md:pt-20"
     >
       {/* Grilla arquitectónica de puntos ultra sutil sobre #06080d */}
       <div
@@ -182,7 +182,13 @@ export function Services() {
         className="pointer-events-none absolute left-1/2 top-1/2 h-[500px] w-[860px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,56,101,0.18)_0%,rgba(0,176,116,0.06)_45%,transparent_75%)] blur-[80px]"
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-[1300px] px-4 sm:px-6">
+      <motion.div
+        initial={prefersReducedMotion ? undefined : { opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.12 }}
+        transition={{ duration: 0.45, ease: "easeOut" }}
+        className="relative z-10 mx-auto w-full max-w-[1300px] px-4 sm:px-6"
+      >
         {/* Encabezado limpio: únicamente el título principal */}
         <div className="mx-auto mb-8 max-w-3xl text-center sm:mb-10">
           <h2 className="text-balance text-3xl font-medium tracking-tight text-white sm:text-4xl md:text-[2.75rem] md:leading-[1.12]">
@@ -723,7 +729,7 @@ export function Services() {
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
     </section>
   )
 }

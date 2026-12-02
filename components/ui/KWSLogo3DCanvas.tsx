@@ -201,8 +201,8 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
     const t = state.clock.getElapsedTime()
     const progress = THREE.MathUtils.clamp(scrollProgress.get(), 0, 1)
 
-    // 0.00 -> 0.25: atenuación gradual del mouse y la levitación para centrar de frente antes del zoom
-    const idleInfluence = 1 - THREE.MathUtils.clamp(progress / 0.25, 0, 1)
+    // 0.00 -> 0.20: despeje rápido del mouse, levitación y sombras para centrar el logo de frente
+    const idleInfluence = 1 - THREE.MathUtils.clamp(progress / 0.2, 0, 1)
     const mx = reducedMotion ? 0 : mouseRef.current.x
     const my = reducedMotion ? 0 : mouseRef.current.y
 
@@ -210,31 +210,35 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
     const targetRotY = mx * 0.42 * idleInfluence
     const targetRotX = -my * 0.2 * idleInfluence
 
-    group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, targetRotY, 0.06)
-    group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, targetRotX, 0.06)
+    group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, targetRotY, 0.08)
+    group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, targetRotX, 0.08)
 
-    // 0.10 -> 0.85: expansión exponencial masiva de las letras hasta cubrir 100% de la pantalla
-    const expandRaw = THREE.MathUtils.clamp((progress - 0.1) / 0.75, 0, 1)
-    const expandCurve = Math.pow(expandRaw, 2.2)
+    // 0.05 -> 0.82: zoom acelerado directo hacia el hueco de la cerradura dentro de la W
+    const expandRaw = THREE.MathUtils.clamp((progress - 0.05) / 0.77, 0, 1)
+    const expandCurve = Math.pow(expandRaw, 2.05)
+    const centerAlign = THREE.MathUtils.clamp((progress - 0.04) / 0.28, 0, 1)
 
-    const targetScale = reducedMotion ? 1 : 1 + expandCurve * 18.5
+    const targetScale = reducedMotion ? 1 : 1 + expandCurve * 24
     const floatY = reducedMotion ? 0 : Math.sin(t * 1.15) * 0.08 * idleInfluence
 
-    // Dirigir el zoom ligeramente hacia el cuerpo sólido central de la W para llenar toda la pantalla sin huecos
-    const targetPosX = reducedMotion ? 0 : -expandCurve * 0.42
+    // Compensar la posición del hueco de la cerradura (localX ≈ +0.07, localY ≈ -0.06) para que
+    // el centro exacto de la pantalla apunte directo al orificio y las letras pasen por los bordes
+    const targetPosX = reducedMotion ? 0 : -0.07 * targetScale * centerAlign
     const targetPosY =
-      BASE_LOGO_Y * idleInfluence + floatY + (reducedMotion ? 0 : expandCurve * 0.62)
+      BASE_LOGO_Y * (1 - centerAlign) +
+      floatY +
+      (reducedMotion ? 0 : 0.06 * targetScale * centerAlign)
 
-    group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x, targetScale, 0.14))
-    group.position.x = THREE.MathUtils.lerp(group.position.x, targetPosX, 0.12)
-    group.position.y = THREE.MathUtils.lerp(group.position.y, targetPosY, 0.12)
+    group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x, targetScale, 0.18))
+    group.position.x = THREE.MathUtils.lerp(group.position.x, targetPosX, 0.16)
+    group.position.y = THREE.MathUtils.lerp(group.position.y, targetPosY, 0.16)
 
-    // Acercar suavemente la cámara en sincronía con la expansión exponencial
+    // Acercamiento rápido de la cámara en Z acompañando la travesía por la cerradura
     const baseZ = baseCameraZRef.current
-    const targetCamZ = reducedMotion ? baseZ : THREE.MathUtils.lerp(baseZ, 4.4, expandCurve)
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.14)
+    const targetCamZ = reducedMotion ? baseZ : THREE.MathUtils.lerp(baseZ, 4.8, expandCurve)
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.18)
 
-    // Desvanecer ContactShadows al comenzar el zoom del scroll (0.00 -> 0.25)
+    // Desvanecer ContactShadows rápidamente en 0.00 -> 0.20
     if (shadowGroupRef.current) {
       const shadowOpacity = 0.36 * idleInfluence
       shadowGroupRef.current.visible = idleInfluence > 0.01
@@ -251,7 +255,7 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
     // Pulso orgánico sutil de la luz esmeralda detrás de la cerradura
     if (keyholeLightRef.current) {
       const pulse = reducedMotion ? 0 : Math.sin(t * 1.6) * 1.2
-      keyholeLightRef.current.intensity = (8 + pulse) * Math.max(idleInfluence, 0.25)
+      keyholeLightRef.current.intensity = (8 + pulse) * Math.max(idleInfluence, 0.15)
     }
   })
 

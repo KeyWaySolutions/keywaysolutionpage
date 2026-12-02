@@ -13,10 +13,10 @@ export default function Page() {
       <main className="relative">
         <Hero />
 
-        {/* Continuidad directa e invisible en #06080d desde el fundido Zoom-to-Dark del Hero */}
+        {/* Aparición inmediata y continua en #06080d con ligero solapamiento -mt-[10vh] sin espacio muerto */}
         <div
           id="dark-content-surface"
-          className="relative z-10 bg-[#06080d] text-foreground overflow-clip"
+          className="relative z-10 -mt-[10vh] bg-[#06080d] text-foreground overflow-clip"
         >
           {/* Fondo animado contenido únicamente en la zona oscura con entrada continua desde #06080d */}
           <div
