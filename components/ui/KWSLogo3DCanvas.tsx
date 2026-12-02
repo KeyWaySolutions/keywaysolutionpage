@@ -201,8 +201,8 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
     const t = state.clock.getElapsedTime()
     const progress = THREE.MathUtils.clamp(scrollProgress.get(), 0, 1)
 
-    // 0.00 -> 0.20: despeje rápido del mouse, levitación y sombras para centrar el logo de frente
-    const idleInfluence = 1 - THREE.MathUtils.clamp(progress / 0.2, 0, 1)
+    // 0.00 -> 0.25: despeje del mouse, levitación y sombras mientras el logo se endereza
+    const idleInfluence = 1 - THREE.MathUtils.clamp(progress / 0.25, 0, 1)
     const mx = reducedMotion ? 0 : mouseRef.current.x
     const my = reducedMotion ? 0 : mouseRef.current.y
 
@@ -213,10 +213,10 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
     group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, targetRotY, 0.08)
     group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, targetRotX, 0.08)
 
-    // 0.05 -> 0.85: zoom exponencial apuntando directo al centro del orificio de la cerradura (50%, ~47%)
-    const expandRaw = THREE.MathUtils.clamp((progress - 0.05) / 0.8, 0, 1)
-    const expandCurve = Math.pow(expandRaw, 2.05)
-    const centerAlign = THREE.MathUtils.clamp((progress - 0.04) / 0.26, 0, 1)
+    // 0.04 -> 0.90: zoom bien perceptible desde el inicio (Math.pow(t, 1.85)) apuntando a (50%, ~47%)
+    const expandRaw = THREE.MathUtils.clamp((progress - 0.04) / 0.86, 0, 1)
+    const expandCurve = Math.pow(expandRaw, 1.85)
+    const centerAlign = THREE.MathUtils.clamp((progress - 0.04) / 0.28, 0, 1)
 
     const targetScale = reducedMotion ? 1 : 1 + expandCurve * 26
     const floatY = reducedMotion ? 0 : Math.sin(t * 1.15) * 0.08 * idleInfluence
@@ -230,16 +230,16 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
       floatY +
       (reducedMotion ? 0 : 0.05 * targetScale * centerAlign)
 
-    group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x, targetScale, 0.18))
+    group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x, targetScale, 0.16))
     group.position.x = THREE.MathUtils.lerp(group.position.x, targetPosX, 0.16)
     group.position.y = THREE.MathUtils.lerp(group.position.y, targetPosY, 0.16)
 
-    // Acercamiento rápido de la cámara en Z acompañando la travesía por la cerradura
+    // Acercamiento cinematográfico de la cámara en Z acompañando la travesía por la cerradura
     const baseZ = baseCameraZRef.current
     const targetCamZ = reducedMotion ? baseZ : THREE.MathUtils.lerp(baseZ, 4.6, expandCurve)
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.18)
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.16)
 
-    // Desvanecer ContactShadows rápidamente en 0.00 -> 0.20
+    // Desvanecer ContactShadows en 0.00 -> 0.25
     if (shadowGroupRef.current) {
       const shadowOpacity = 0.36 * idleInfluence
       shadowGroupRef.current.visible = idleInfluence > 0.01

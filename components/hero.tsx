@@ -80,30 +80,30 @@ export function Hero() {
     offset: ["start start", "end end"],
   })
 
-  // 0.00 -> 0.20 (Despeje del Hero): eslogan, botón, haz de luz y grilla blanca desaparecen rápido
-  const uiOpacity = useTransform(scrollYProgress, [0, 0.2], [1, 0])
-  const uiTranslateY = useTransform(scrollYProgress, [0, 0.2], [0, 22])
-  const gridOpacity = useTransform(scrollYProgress, [0, 0.2], [1, 0])
-  const beamOpacity = useTransform(scrollYProgress, [0, 0.2], [1, 0])
+  // 0.00 -> 0.25 (Despeje): eslogan, botón, haz de luz y grilla blanca se desvanecen mientras el logo se endereza
+  const uiOpacity = useTransform(scrollYProgress, [0, 0.25], [1, 0])
+  const uiTranslateY = useTransform(scrollYProgress, [0, 0.25], [0, 22])
+  const gridOpacity = useTransform(scrollYProgress, [0, 0.25], [1, 0])
+  const beamOpacity = useTransform(scrollYProgress, [0, 0.25], [1, 0])
 
-  // 0.18 -> 0.82 (Aparición de #proceso DESDE el centro exacto de la cerradura 50% 47%)
+  // 0.24 -> 0.88 (Salida de #proceso desde el centro exacto de la cerradura 50% 47%)
   const processClipPath = useTransform(scrollYProgress, (p) => {
-    const t = Math.min(Math.max((p - 0.18) / 0.64, 0), 1)
+    const t = Math.min(Math.max((p - 0.24) / 0.64, 0), 1)
     const radius = Math.pow(t, 1.85) * 150
     return `circle(${radius.toFixed(2)}% at 50% 47%)`
   })
 
-  // Profundidad de entrada del contenido interno de #proceso: scale(0.76 -> 1) y opacity(0 -> 1)
+  // Profundidad de entrada del contenido interno de #proceso: scale(0.68 -> 1) y opacity(0 -> 1)
   const processScale = useTransform(
     scrollYProgress,
-    [0.18, 0.82],
-    prefersReducedMotion ? [1, 1] : [0.76, 1]
+    [0.24, 0.88],
+    prefersReducedMotion ? [1, 1] : [0.68, 1]
   )
-  const processOpacity = useTransform(scrollYProgress, [0.2, 0.72], [0, 1])
+  const processOpacity = useTransform(scrollYProgress, [0.26, 0.78], [0, 1])
 
-  // Alternar pointer-events únicamente al cruzar progress = 0.85 (cero re-renders continuos)
+  // Alternar pointer-events únicamente al cruzar progress = 0.88 (cero re-renders continuos)
   useMotionValueEvent(scrollYProgress, "change", (v) => {
-    const open = v >= 0.85
+    const open = v >= 0.88
     setIsPortalOpen((prev) => (prev === open ? prev : open))
   })
 
@@ -142,13 +142,15 @@ export function Hero() {
     }
   }, [])
 
-  // Magnetic Auto-Snap inteligente exclusivamente dentro de la zona de transición del portal
+  // Magnetic Auto-Snap y navegación controlada con requestAnimationFrame (~900ms, easeInOutCubic)
   useEffect(() => {
     let lastScrollY = window.scrollY
     let direction: "down" | "up" = "down"
     let debounceTimer: ReturnType<typeof setTimeout> | null = null
-    let snapReleaseTimer: ReturnType<typeof setTimeout> | null = null
-    let snapTargetY: number | null = null
+    let animRafId: number | null = null
+
+    const easeInOutCubic = (t: number) =>
+      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 
     const getTransitionEndY = () => {
       const portalEl = portalRef.current
@@ -163,50 +165,63 @@ export function Hero() {
 
     const cancelSnap = () => {
       isSnappingRef.current = false
-      snapTargetY = null
       if (debounceTimer) {
         clearTimeout(debounceTimer)
         debounceTimer = null
       }
-      if (snapReleaseTimer) {
-        clearTimeout(snapReleaseTimer)
-        snapReleaseTimer = null
+      if (animRafId !== null) {
+        cancelAnimationFrame(animRafId)
+        animRafId = null
       }
     }
 
-    const triggerSnap = (targetY: number) => {
+    const animateScrollTo = (targetY: number, durationMs = 900) => {
+      cancelSnap()
+
+      const startY = window.scrollY
+      const deltaY = targetY - startY
+      if (Math.abs(deltaY) <= 2) return
+
+      if (prefersReducedMotion) {
+        window.scrollTo({ top: targetY, behavior: "instant" as ScrollBehavior })
+        return
+      }
+
       isSnappingRef.current = true
-      snapTargetY = targetY
-      window.scrollTo({
-        top: targetY,
-        behavior: prefersReducedMotion ? "auto" : "smooth",
-      })
-      if (snapReleaseTimer) clearTimeout(snapReleaseTimer)
-      snapReleaseTimer = setTimeout(() => {
-        isSnappingRef.current = false
-        snapTargetY = null
-      }, 750)
+      const startTime = performance.now()
+
+      const step = (now: number) => {
+        if (!isSnappingRef.current) return
+
+        const elapsed = now - startTime
+        const t = Math.min(elapsed / durationMs, 1)
+        const eased = easeInOutCubic(t)
+        const nextY = startY + deltaY * eased
+
+        // behavior: "instant" evita conflictos con scroll-smooth global y asegura 60fps sedosos
+        window.scrollTo({ top: nextY, behavior: "instant" as ScrollBehavior })
+        lastScrollY = nextY
+
+        if (t < 1) {
+          animRafId = requestAnimationFrame(step)
+        } else {
+          animRafId = null
+          isSnappingRef.current = false
+        }
+      }
+
+      animRafId = requestAnimationFrame(step)
     }
 
     const handleScroll = () => {
+      if (isSnappingRef.current) return
+
       const currentY = window.scrollY
       const delta = currentY - lastScrollY
       if (Math.abs(delta) > 0.5) {
         direction = delta > 0 ? "down" : "up"
       }
       lastScrollY = currentY
-
-      if (isSnappingRef.current) {
-        if (snapTargetY !== null && Math.abs(currentY - snapTargetY) <= 4) {
-          isSnappingRef.current = false
-          snapTargetY = null
-          if (snapReleaseTimer) {
-            clearTimeout(snapReleaseTimer)
-            snapReleaseTimer = null
-          }
-        }
-        return
-      }
 
       if (debounceTimer) clearTimeout(debounceTimer)
 
@@ -226,19 +241,41 @@ export function Hero() {
 
         const progress = y / endY
         if (direction === "down" && progress >= 0.12) {
-          triggerSnap(endY)
+          animateScrollTo(endY, 900)
         } else if (direction === "up" && progress <= 0.88) {
-          triggerSnap(0)
+          animateScrollTo(0, 900)
         } else {
-          triggerSnap(progress >= 0.5 ? endY : 0)
+          animateScrollTo(progress >= 0.5 ? endY : 0, 850)
         }
-      }, 140)
+      }, 200)
+    }
+
+    // Interceptar clics en enlaces #proceso o #top cuando cruzan el portal para animar el zoom con suavidad
+    const handleAnchorClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null
+      const anchor = target?.closest('a[href="#proceso"], a[href="#top"]') as HTMLAnchorElement | null
+      if (!anchor) return
+
+      const href = anchor.getAttribute("href")
+      const endY = getTransitionEndY()
+      const currentY = window.scrollY
+
+      if (href === "#proceso" && currentY < endY) {
+        event.preventDefault()
+        window.history.pushState(null, "", "#proceso")
+        animateScrollTo(endY, 920)
+      } else if (href === "#top" && currentY > 10) {
+        event.preventDefault()
+        window.history.pushState(null, "", "#top")
+        animateScrollTo(0, 920)
+      }
     }
 
     window.addEventListener("scroll", handleScroll, { passive: true })
     window.addEventListener("wheel", cancelSnap, { passive: true })
     window.addEventListener("touchstart", cancelSnap, { passive: true })
     window.addEventListener("hashchange", cancelSnap)
+    document.addEventListener("click", handleAnchorClick)
 
     return () => {
       cancelSnap()
@@ -246,6 +283,7 @@ export function Hero() {
       window.removeEventListener("wheel", cancelSnap)
       window.removeEventListener("touchstart", cancelSnap)
       window.removeEventListener("hashchange", cancelSnap)
+      document.removeEventListener("click", handleAnchorClick)
     }
   }, [prefersReducedMotion])
 
@@ -253,7 +291,7 @@ export function Hero() {
     <div
       id="inicio"
       ref={portalRef}
-      className="relative h-[165vh] bg-[#06080d] md:h-[175vh]"
+      className="relative h-[195vh] bg-[#06080d] md:h-[210vh]"
     >
       {/* Ancla #proceso posicionada exactamente en progress = 1 (bottom-[100vh]) */}
       <div
