@@ -693,6 +693,26 @@ export function Solutions() {
   const selectedSys =
     SYSTEMS_OPTIONS.find((o) => o.id === sysActive) ?? SYSTEMS_OPTIONS[0]
 
+  const handleConsultSolution = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    service: "Soluciones Web" | "Automatización & IA" | "Sistemas a Medida",
+    subService: string
+  ) => {
+    e.preventDefault()
+    window.dispatchEvent(
+      new CustomEvent("kws:select-solution", {
+        detail: { service, subService },
+      })
+    )
+    const contactEl = document.getElementById("contacto")
+    if (contactEl) {
+      contactEl.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "start",
+      })
+    }
+  }
+
   const enableStackTransform = isDesktop && !prefersReducedMotion
 
   return (
@@ -863,6 +883,13 @@ export function Solutions() {
 
                       <a
                         href="#contacto"
+                        onClick={(e) =>
+                          handleConsultSolution(
+                            e,
+                            "Soluciones Web",
+                            selectedWeb.title
+                          )
+                        }
                         className="group mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B2545] transition-colors hover:text-[#009964]"
                       >
                         <span>Consultar por esta solución</span>
@@ -968,6 +995,13 @@ export function Solutions() {
 
                       <a
                         href="#contacto"
+                        onClick={(e) =>
+                          handleConsultSolution(
+                            e,
+                            "Automatización & IA",
+                            selectedAi.title
+                          )
+                        }
                         className="group mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-white transition-colors hover:text-[#00B074]"
                       >
                         <span>Consultar por esta solución</span>
@@ -1062,6 +1096,13 @@ export function Solutions() {
 
                       <a
                         href="#contacto"
+                        onClick={(e) =>
+                          handleConsultSolution(
+                            e,
+                            "Sistemas a Medida",
+                            selectedSys.title
+                          )
+                        }
                         className="group mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-white transition-colors hover:text-[#00B074]"
                       >
                         <span>Consultar por esta solución</span>

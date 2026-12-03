@@ -1,15 +1,14 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import {
-  AnimatePresence,
   animate,
   motion,
   useMotionValue,
   useReducedMotion,
   useTransform,
 } from "framer-motion"
-import { ArrowDownRight, ChevronLeft, ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface FounderDialItem {
@@ -87,7 +86,7 @@ const DEGREE_TICKS = Array.from({ length: 72 }, (_, i) => {
 
 /** Normaliza un delta angular al camino más corto en (-180, 180] */
 function normalizeAngleDelta(delta: number): number {
-  let d = ((delta + 180) % 360 + 360) % 360 - 180
+  let d = (((delta + 180) % 360) + 360) % 360 - 180
   if (d === -180) d = 180
   return d
 }
@@ -138,9 +137,17 @@ function LinkedInIcon() {
   )
 }
 
+interface PortalOverlayState {
+  cx: number
+  cy: number
+  maxRadius: number
+  phase: "expanding" | "fading"
+}
+
 export function About() {
   const prefersReducedMotion = useReducedMotion() ?? false
 
+  const [isMounted, setIsMounted] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
   const [visited, setVisited] = useState<[boolean, boolean, boolean]>([
     true,
@@ -150,15 +157,20 @@ export function About() {
   const [snapFlareKey, setSnapFlareKey] = useState(0)
   const [unlockPulseKey, setUnlockPulseKey] = useState(0)
   const [isDraggingDial, setIsDraggingDial] = useState(false)
+  const [showOpenButton, setShowOpenButton] = useState(false)
+  const [isOpeningVault, setIsOpeningVault] = useState(false)
+  const [portalState, setPortalState] = useState<PortalOverlayState | null>(
+    null
+  )
 
-  // Ángulo mecánico continuo del dial (en grados) + contra-rotación en tiempo real para mantener 01/02/03 derechos
+  // Ángulo mecánico continuo del dial + contra-rotación en tiempo real para mantener 01/02/03 derechos
   const dialRotation = useMotionValue(0)
   const counterRotation = useTransform(dialRotation, (v) => -v)
   const targetAngleRef = useRef(0)
   const activeAnimationRef = useRef<ReturnType<typeof animate> | null>(null)
 
-  // Referencias para arrastre circular con mouse/dedo
   const dialRef = useRef<HTMLDivElement>(null)
+  const coreTriggerRef = useRef<HTMLButtonElement>(null)
   const dragStateRef = useRef<{
     pointerId: number | null
     startX: number
@@ -174,18 +186,33 @@ export function About() {
   })
   const suppressClickRef = useRef(false)
   const prevUnlockedRef = useRef(false)
+  const openTimersRef = useRef<number[]>([])
+
+  useEffect(() => {
+    setIsMounted(true)
+    return () => {
+      openTimersRef.current.forEach((id) => window.clearTimeout(id))
+    }
+  }, [])
 
   const visitedCount = visited.filter(Boolean).length
   const isUnlocked = visitedCount === 3
   const activeFounder = FOUNDERS[activeIndex]
 
-  // Dispara pulso radial de desbloqueo al completar 3/3 por primera vez
+  // Al llegar a 3/3: gira la cerradura 90° con pulso radial y luego transforma el núcleo en el botón "Abrir bóveda"
   useEffect(() => {
     if (isUnlocked && !prevUnlockedRef.current) {
       setUnlockPulseKey((k) => k + 1)
+      if (prefersReducedMotion) {
+        setShowOpenButton(true)
+      } else {
+        const t = window.setTimeout(() => setShowOpenButton(true), 460)
+        prevUnlockedRef.current = true
+        return () => window.clearTimeout(t)
+      }
     }
     prevUnlockedRef.current = isUnlocked
-  }, [isUnlocked])
+  }, [isUnlocked, prefersReducedMotion])
 
   const markVisited = useCallback((idx: number) => {
     setVisited((prev) => {
@@ -221,7 +248,6 @@ export function About() {
     [dialRotation, markVisited, prefersReducedMotion]
   )
 
-  /** Girar paso a paso con ← / → en sentido mecánico continuo */
   const stepDial = useCallback(
     (direction: -1 | 1) => {
       const nextAngle = targetAngleRef.current + direction * 120
@@ -231,7 +257,6 @@ export function About() {
     [animateDialToAngle]
   )
 
-  /** Girar por el camino más corto hasta una muesca puntual (01, 02, 03) */
   const selectFounderByIndex = useCallback(
     (idx: number) => {
       const current = targetAngleRef.current
@@ -243,20 +268,57 @@ export function About() {
     [animateDialToAngle]
   )
 
-  /** Pulso final + scroll suave a #contacto al pulsar el botón desbloqueado */
-  const handleGoToContact = useCallback(() => {
+  /** Coreografía de apertura desde el orificio central (Abrir bóveda -> portal circular blanco hacia #contacto) */
+  const handleOpenVault = useCallback(() => {
+    if (isOpeningVault) return
+
+    const contactEl = document.getElementById("contacto")
+    if (prefersReducedMotion) {
+      contactEl?.scrollIntoView({ behavior: "auto", block: "start" })
+      return
+    }
+
+    const triggerEl = coreTriggerRef.current ?? dialRef.current
+    const rect = triggerEl?.getBoundingClientRect()
+    const vw = window.innerWidth || 1280
+    const vh = window.innerHeight || 800
+    const cx = rect ? rect.left + rect.width / 2 : vw * 0.65
+    const cy = rect ? rect.top + rect.height / 2 : vh * 0.5
+    const maxRadius =
+      Math.hypot(Math.max(cx, vw - cx), Math.max(cy, vh - cy)) * 1.06
+
+    openTimersRef.current.forEach((id) => window.clearTimeout(id))
+    openTimersRef.current = []
+
+    setIsOpeningVault(true)
     setUnlockPulseKey((k) => k + 1)
-    setSnapFlareKey((k) => k + 1)
-    window.setTimeout(() => {
-      const contactEl = document.getElementById("contacto")
-      if (contactEl) {
-        contactEl.scrollIntoView({
-          behavior: prefersReducedMotion ? "auto" : "smooth",
-          block: "start",
+    setPortalState({
+      cx,
+      cy,
+      maxRadius,
+      phase: "expanding",
+    })
+
+    // Al completarse la expansión (~0.75s), posicionar instantáneamente en #contacto y desvanecer el portal sin saltos
+    const scrollTimer = window.setTimeout(() => {
+      const target = document.getElementById("contacto")
+      if (target) {
+        const top = target.getBoundingClientRect().top + window.scrollY
+        window.scrollTo({
+          top: Math.max(0, top),
+          behavior: "instant" as ScrollBehavior,
         })
       }
-    }, 240)
-  }, [prefersReducedMotion])
+      setPortalState((prev) => (prev ? { ...prev, phase: "fading" } : null))
+    }, 760)
+
+    const cleanupTimer = window.setTimeout(() => {
+      setPortalState(null)
+      setIsOpeningVault(false)
+    }, 1060)
+
+    openTimersRef.current = [scrollTimer, cleanupTimer]
+  }, [isOpeningVault, prefersReducedMotion])
 
   /** Arrastre circular nativo sobre el dial (mouse y táctil) */
   const getPointerAngleDeg = (clientX: number, clientY: number): number => {
@@ -269,7 +331,12 @@ export function About() {
   }
 
   const handleDialPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isOpeningVault) return
     if (e.button !== 0 && e.pointerType === "mouse") return
+    // No iniciar arrastre si se toca directamente el botón central "Abrir bóveda"
+    if ((e.target as HTMLElement).closest("[data-vault-open-btn='true']")) {
+      return
+    }
     const angle = getPointerAngleDeg(e.clientX, e.clientY)
     dragStateRef.current = {
       pointerId: e.pointerId,
@@ -311,7 +378,6 @@ export function About() {
     const nextLiveAngle = dialRotation.get() + delta
     dialRotation.set(nextLiveAngle)
 
-    // Actualiza en vivo qué socio está más cerca de las 9 en punto mientras se gira
     const liveIndex = angleToFounderIndex(nextLiveAngle)
     if (liveIndex !== activeIndex) {
       setActiveIndex(liveIndex)
@@ -368,7 +434,7 @@ export function About() {
       {/* Grid 2 columnas encuadrado en un solo viewport de escritorio */}
       <div className="relative z-10 mx-auto grid max-w-6xl grid-cols-1 items-center gap-[44px] px-6 lg:grid-cols-12 lg:gap-[48px]">
         {/* =================================================================
-            COLUMNA IZQUIERDA (lg:col-span-5): Título + Fundador Activo + Controles
+            COLUMNA IZQUIERDA (lg:col-span-5): Título + Fundador Activo + Progreso Mínimo
            ================================================================= */}
         <div className="lg:col-span-5">
           <motion.h2
@@ -382,155 +448,81 @@ export function About() {
             <span className="block">quiénes somos.</span>
           </motion.h2>
 
-          {/* Bloque del fundador activo enmarcado solo a la izquierda por línea fina luminosa #00B074 */}
+          {/* Bloque del fundador activo (sin mode="wait": transición instantánea sin parpadeo vacío) */}
           <div className="relative pl-[20px]">
             <span
               aria-hidden="true"
               className="absolute inset-y-1 left-0 w-[2px] rounded-full bg-gradient-to-b from-[#34D399] via-[#00B074] to-[#00B074]/25 shadow-[0_0_12px_rgba(0,176,116,0.85)]"
             />
 
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={activeFounder.id}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={prefersReducedMotion ? undefined : { opacity: 0, y: -5 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-              >
-                <p className="font-mono text-xs font-medium tracking-widest text-[#00B074] uppercase">
-                  {activeFounder.roleLabel}
-                </p>
+            <motion.div
+              key={activeFounder.id}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.18, ease: "easeOut" }}
+            >
+              <p className="font-mono text-xs font-medium tracking-widest text-[#00B074] uppercase">
+                {activeFounder.roleLabel}
+              </p>
 
-                {/* Fila Nombre + LinkedIn 100% visible en PC y mobile */}
-                <div className="mt-[10px] flex flex-wrap items-center gap-[12px]">
-                  <h3 className="text-2xl font-semibold tracking-tight text-white">
-                    {activeFounder.name}
-                  </h3>
-                  <a
-                    href={activeFounder.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Ver perfil de LinkedIn de ${activeFounder.name}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-[#00B074]/60 hover:text-[#00B074] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074]"
-                  >
-                    <LinkedInIcon />
-                    <span>LinkedIn</span>
-                  </a>
-                </div>
+              {/* Fila Nombre + LinkedIn 100% visible en PC y mobile */}
+              <div className="mt-[10px] flex flex-wrap items-center gap-[12px]">
+                <h3 className="text-2xl font-semibold tracking-tight text-white">
+                  {activeFounder.name}
+                </h3>
+                <a
+                  href={activeFounder.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Ver perfil de LinkedIn de ${activeFounder.name}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-[#00B074]/60 hover:text-[#00B074] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074]"
+                >
+                  <LinkedInIcon />
+                  <span>LinkedIn</span>
+                </a>
+              </div>
 
-                {/* Descripción con altura mínima fija para cero saltos */}
-                <p className="mt-[12px] min-h-[78px] text-pretty text-base leading-relaxed text-slate-300">
-                  {activeFounder.bio}
-                </p>
-              </motion.div>
-            </AnimatePresence>
+              {/* Descripción con altura mínima fija para cero saltos */}
+              <p className="mt-[12px] min-h-[78px] text-pretty text-base leading-relaxed text-slate-300">
+                {activeFounder.bio}
+              </p>
+            </motion.div>
           </div>
 
-          {/* Controles minimalistas: ← / 01 02 03 / → */}
-          <div className="mt-[28px] flex items-center gap-[10px]">
-            <button
-              type="button"
-              onClick={() => stepDial(-1)}
-              aria-label="Girar dial al socio anterior"
-              className="inline-flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.03] text-slate-300 transition-colors hover:border-[#00B074]/55 hover:bg-[#00B074]/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074]"
-            >
-              <ChevronLeft className="h-[16px] w-[16px]" />
-            </button>
-
-            <div className="flex items-center gap-[6px]">
-              {FOUNDERS.map((founder, idx) => {
-                const isCurrent = idx === activeIndex
-                const hasVisited = visited[idx]
-
-                return (
-                  <button
-                    key={founder.id}
-                    type="button"
-                    onClick={() => selectFounderByIndex(idx)}
-                    aria-label={`Seleccionar ${founder.number} — ${founder.name}`}
-                    aria-pressed={isCurrent}
-                    className={cn(
-                      "relative inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-full border px-3 font-mono text-xs tracking-wider transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074]",
-                      isCurrent
-                        ? "border-[#00B074]/65 bg-[#00B074]/14 text-white shadow-[0_0_16px_rgba(0,176,116,0.22)]"
-                        : "border-white/10 bg-white/[0.02] text-slate-400 hover:border-white/25 hover:text-slate-200"
-                    )}
-                  >
-                    <span>{founder.number}</span>
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "h-[5px] w-[5px] rounded-full transition-all duration-300",
-                        hasVisited
-                          ? "bg-[#00B074] shadow-[0_0_6px_#00B074]"
-                          : "bg-slate-600/70"
-                      )}
-                    />
-                  </button>
-                )
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => stepDial(1)}
-              aria-label="Girar dial al siguiente socio"
-              className="inline-flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.03] text-slate-300 transition-colors hover:border-[#00B074]/55 hover:bg-[#00B074]/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074]"
-            >
-              <ChevronRight className="h-[16px] w-[16px]" />
-            </button>
-          </div>
-
-          {/* Indicación sutil -> Transformación animada a botón "Llave desbloqueada · Ir a contacto" */}
-          <div className="mt-[18px] flex min-h-[42px] items-center">
-            <AnimatePresence mode="wait" initial={false}>
-              {isUnlocked ? (
-                <motion.button
-                  key="unlocked-cta"
-                  type="button"
-                  onClick={handleGoToContact}
-                  initial={
-                    prefersReducedMotion
-                      ? false
-                      : { opacity: 0, y: 6, scale: 0.96 }
-                  }
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={
-                    prefersReducedMotion
-                      ? undefined
-                      : { opacity: 0, y: -4, scale: 0.96 }
-                  }
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                  className="group inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#00B074]/65 bg-[#00B074]/14 px-4 py-2 text-xs font-medium tracking-wide text-[#A7F3D0] shadow-[0_0_24px_rgba(0,176,116,0.28)] transition-all duration-200 hover:border-[#34D399] hover:bg-[#00B074]/22 hover:text-white hover:shadow-[0_0_32px_rgba(0,176,116,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074]"
-                >
-                  <span className="h-[6px] w-[6px] rounded-full bg-[#34D399] shadow-[0_0_8px_#00B074]" />
-                  <span>Llave desbloqueada · Ir a contacto</span>
-                  <ArrowDownRight className="h-[14px] w-[14px] text-[#34D399] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
-                </motion.button>
-              ) : (
-                <motion.p
-                  key="dial-hint"
-                  initial={prefersReducedMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={prefersReducedMotion ? undefined : { opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="text-xs tracking-wide text-slate-400/90"
-                >
-                  Girá el dial o tocá cada número para conocernos
-                </motion.p>
+          {/* Línea mínima y discreta de progreso debajo de la bio */}
+          <div className="mt-[22px] pl-[20px]">
+            <motion.p
+              key={isUnlocked ? "vault-ready" : `progress-${visitedCount}`}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
+              className={cn(
+                "text-xs tracking-wide transition-colors duration-300",
+                isUnlocked ? "font-medium text-[#00B074]" : "text-slate-500"
               )}
-            </AnimatePresence>
+            >
+              {isUnlocked
+                ? "Bóveda lista · Tocá el centro para abrir"
+                : `Girá o tocá cada posición del dial · ${visitedCount} / 3`}
+            </motion.p>
           </div>
         </div>
 
         {/* =================================================================
-            COLUMNA DERECHA (lg:col-span-7): Dial Mecánico de Bóveda (60 FPS)
+            COLUMNA DERECHA (lg:col-span-7): Dial Mecánico de Bóveda + Trigger Central "Abrir bóveda"
            ================================================================= */}
         <div className="flex items-center justify-center lg:col-span-7 lg:justify-end">
           <div className="relative flex items-center justify-center">
-            {/* CUERPO MONUMENTAL DEL DIAL CIRCULAR */}
-            <div
+            {/* CUERPO MONUMENTAL DEL DIAL CIRCULAR (escala ligeramente al destrabar la compuerta) */}
+            <motion.div
               ref={dialRef}
+              animate={{
+                scale: isOpeningVault ? 1.08 : 1,
+              }}
+              transition={{
+                duration: 0.55,
+                ease: [0.22, 1, 0.36, 1],
+              }}
               tabIndex={0}
               role="region"
               aria-label="Dial mecánico de socios fundadores. Usá flechas izquierda y derecha o arrastrá circularmente para girar."
@@ -548,7 +540,7 @@ export function About() {
               onPointerUp={finishDialDrag}
               onPointerCancel={finishDialDrag}
               className={cn(
-                "relative h-[310px] w-[310px] select-none touch-none rounded-full outline-none sm:h-[390px] sm:w-[390px] md:h-[440px] md:w-[440px]",
+                "relative h-[310px] w-[310px] select-none touch-none rounded-full outline-none will-change-transform sm:h-[390px] sm:w-[390px] md:h-[440px] md:w-[440px]",
                 "focus-visible:ring-2 focus-visible:ring-[#00B074] focus-visible:ring-offset-4 focus-visible:ring-offset-[#06080d]",
                 isDraggingDial ? "cursor-grabbing" : "cursor-grab"
               )}
@@ -559,7 +551,6 @@ export function About() {
                 style={{ left: "12.609%", top: "50%" }}
                 className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2"
               >
-                {/* Haz horizontal luminoso en #00B074 extendiéndose hacia la izquierda desde la muesca */}
                 <div className="absolute top-1/2 right-1/2 h-[2px] w-[88px] -translate-y-1/2 sm:w-[132px] md:w-[170px]">
                   <div
                     className="absolute inset-0 rounded-full"
@@ -579,7 +570,7 @@ export function About() {
                   />
                 </div>
 
-                {/* Pequeño reflejo luminoso que cruza hacia el bisel interior */}
+                {/* Reflejo luminoso que cruza hacia el bisel interior */}
                 <div
                   className="absolute top-1/2 left-1/2 h-[2px] w-[28px] -translate-y-1/2 sm:w-[38px]"
                   style={{
@@ -588,7 +579,7 @@ export function About() {
                   }}
                 />
 
-                {/* Destello radial suave que se intensifica cada vez que una muesca encastra */}
+                {/* Destello radial al encastrar */}
                 <div className="relative flex items-center justify-center">
                   <span className="block h-[8px] w-[8px] rounded-full bg-[#ECFDF5] shadow-[0_0_12px_#00B074,0_0_28px_#00B074,0_0_48px_rgba(0,176,116,0.85)]" />
                   {snapFlareKey > 0 && !prefersReducedMotion && (
@@ -602,6 +593,7 @@ export function About() {
                   )}
                 </div>
               </div>
+
               {/* 1. CARCASA EXTERIOR FIJA (Cristal biselado + anillos metálicos zafiro #0B2545) */}
               <svg
                 viewBox="0 0 460 460"
@@ -609,7 +601,6 @@ export function About() {
                 aria-hidden="true"
               >
                 <defs>
-                  {/* Bisel metálico exterior en zafiro oscuro */}
                   <linearGradient
                     id="kws-vault-outer-bezel"
                     x1="12%"
@@ -623,7 +614,6 @@ export function About() {
                     <stop offset="100%" stopColor="#2A4D73" stopOpacity="0.7" />
                   </linearGradient>
 
-                  {/* Fondo metálico de la pista */}
                   <radialGradient
                     id="kws-vault-body"
                     cx="46%"
@@ -635,7 +625,6 @@ export function About() {
                     <stop offset="100%" stopColor="#050B16" />
                   </radialGradient>
 
-                  {/* Reflejo diagonal de vidrio zafiro */}
                   <linearGradient
                     id="kws-glass-sheen"
                     x1="15%"
@@ -650,14 +639,12 @@ export function About() {
                     <stop offset="100%" stopColor="#B8DDF7" stopOpacity="0.12" />
                   </linearGradient>
 
-                  {/* Núcleo central oscuro mate */}
                   <radialGradient id="kws-core-fill" cx="50%" cy="42%" r="60%">
                     <stop offset="0%" stopColor="#0F1C30" />
                     <stop offset="72%" stopColor="#08101E" />
                     <stop offset="100%" stopColor="#050A14" />
                   </radialGradient>
 
-                  {/* Glow suave en el borde izquierdo por el impacto del láser */}
                   <radialGradient
                     id="kws-laser-rim-bounce"
                     cx="6%"
@@ -670,7 +657,6 @@ export function About() {
                   </radialGradient>
                 </defs>
 
-                {/* Sombra profunda base */}
                 <circle
                   cx="230"
                   cy="230"
@@ -678,8 +664,6 @@ export function About() {
                   fill="#03060C"
                   opacity="0.85"
                 />
-
-                {/* Aro biselado exterior */}
                 <circle
                   cx="230"
                   cy="230"
@@ -688,8 +672,6 @@ export function About() {
                   stroke="url(#kws-vault-outer-bezel)"
                   strokeWidth="3.5"
                 />
-
-                {/* Surco concéntrico fino */}
                 <circle
                   cx="230"
                   cy="230"
@@ -706,16 +688,12 @@ export function About() {
                   stroke="rgba(2,6,14,0.85)"
                   strokeWidth="2.5"
                 />
-
-                {/* Rebote de luz esmeralda del láser sobre el cristal izquierdo */}
                 <circle
                   cx="230"
                   cy="230"
                   r="218"
                   fill="url(#kws-laser-rim-bounce)"
                 />
-
-                {/* Velo especular de cristal de zafiro */}
                 <circle
                   cx="230"
                   cy="230"
@@ -727,15 +705,19 @@ export function About() {
               {/* 2. ANILLO GIRATORIO MECÁNICO (Marcas radiales + 3 muescas 01, 02, 03 a 120°) */}
               <motion.div
                 style={{ rotate: dialRotation }}
+                animate={
+                  isOpeningVault
+                    ? { scale: 1.03, opacity: 0.92 }
+                    : { scale: 1, opacity: 1 }
+                }
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                 className="absolute inset-0 will-change-transform"
               >
-                {/* SVG del anillo giratorio: marcas de relojería y pistas concéntricas */}
                 <svg
                   viewBox="0 0 460 460"
                   className="pointer-events-none absolute inset-0 size-full"
                   aria-hidden="true"
                 >
-                  {/* Pista intermedia zafiro */}
                   <circle
                     cx="230"
                     cy="230"
@@ -761,7 +743,6 @@ export function About() {
                     strokeWidth="3"
                   />
 
-                  {/* 72 marcas finas radiales de grados */}
                   {DEGREE_TICKS.map((tick) => (
                     <line
                       key={tick.index}
@@ -779,7 +760,6 @@ export function About() {
                     />
                   ))}
 
-                  {/* Muescas mecánicas radiales cada 120° */}
                   {FOUNDERS.map((founder) => {
                     const rad = (founder.baseAngle * Math.PI) / 180
                     const innerX = 230 + 114 * Math.cos(rad)
@@ -810,14 +790,11 @@ export function About() {
                   })}
                 </svg>
 
-                {/* Las 3 muescas interactivas (01, 02, 03) con etiquetas contra-rotadas siempre derechas */}
+                {/* Las 3 muescas interactivas (01, 02, 03) con área generosa y pulso sutil en las no visitadas */}
                 {FOUNDERS.map((founder) => {
                   const rad = (founder.baseAngle * Math.PI) / 180
-                  // Posición del aro de la muesca sobre el radio 172/460 (37.39% desde el centro 50%)
                   const notchLeftPct = 50 + (172 / 460) * 100 * Math.cos(rad)
                   const notchTopPct = 50 + (172 / 460) * 100 * Math.sin(rad)
-
-                  // Etiqueta numérica ligeramente hacia adentro (radio 134/460) para lucir nítida y nunca chocar con el bisel
                   const labelLeftPct = 50 + (134 / 460) * 100 * Math.cos(rad)
                   const labelTopPct = 50 + (134 / 460) * 100 * Math.sin(rad)
 
@@ -826,7 +803,6 @@ export function About() {
 
                   return (
                     <div key={founder.id}>
-                      {/* Muesca clicable */}
                       <button
                         type="button"
                         onClick={(e) => {
@@ -839,17 +815,34 @@ export function About() {
                           left: `${notchLeftPct.toFixed(3)}%`,
                           top: `${notchTopPct.toFixed(3)}%`,
                         }}
-                        className="group/notch absolute z-20 flex h-[48px] w-[48px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#00B074]"
+                        className="group/notch absolute z-20 flex h-[56px] w-[56px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#00B074]"
                       >
-                        {/* Halo exterior cuando está encastrada o visitada */}
+                        {/* Pulso sutil invitando a tocar las muescas aún no visitadas */}
+                        {!hasVisited && !isCurrent && !prefersReducedMotion && (
+                          <motion.span
+                            aria-hidden="true"
+                            animate={{
+                              scale: [1, 1.55],
+                              opacity: [0.55, 0],
+                            }}
+                            transition={{
+                              duration: 2.2,
+                              repeat: Infinity,
+                              ease: "easeOut",
+                              delay: founder.index * 0.45,
+                            }}
+                            className="pointer-events-none absolute h-[28px] w-[28px] rounded-full border border-[#00B074]/75 sm:h-[32px] sm:w-[32px]"
+                          />
+                        )}
+
                         <span
                           className={cn(
-                            "flex h-[24px] w-[24px] items-center justify-center rounded-full border-2 transition-all duration-300 sm:h-[28px] sm:w-[28px]",
+                            "flex h-[26px] w-[26px] items-center justify-center rounded-full border-2 transition-all duration-300 sm:h-[30px] sm:w-[30px]",
                             isCurrent
-                              ? "border-[#6EE7B7] bg-[#00B074]/25 shadow-[0_0_16px_#00B074,0_0_30px_rgba(0,176,116,0.7),inset_0_0_10px_rgba(167,243,208,0.45)] scale-110"
+                              ? "scale-110 border-[#6EE7B7] bg-[#00B074]/25 shadow-[0_0_16px_#00B074,0_0_30px_rgba(0,176,116,0.7),inset_0_0_10px_rgba(167,243,208,0.45)]"
                               : hasVisited
-                                ? "border-[#00B074]/80 bg-[#00B074]/12 shadow-[0_0_12px_rgba(0,176,116,0.4)] group-hover/notch:border-[#34D399] group-hover/notch:scale-105"
-                                : "border-slate-400/45 bg-[#071426]/85 shadow-[inset_0_0_8px_rgba(148,197,235,0.2)] group-hover/notch:border-[#00B074]/75 group-hover/notch:scale-105"
+                                ? "border-[#00B074]/85 bg-[#00B074]/14 shadow-[0_0_12px_rgba(0,176,116,0.42)] group-hover/notch:scale-105 group-hover/notch:border-[#34D399]"
+                                : "border-[#00B074]/45 bg-[#081A30]/90 shadow-[0_0_10px_rgba(0,176,116,0.18),inset_0_0_8px_rgba(148,197,235,0.2)] group-hover/notch:scale-110 group-hover/notch:border-[#34D399]"
                           )}
                         >
                           <span
@@ -858,14 +851,14 @@ export function About() {
                               isCurrent
                                 ? "bg-[#ECFDF5] shadow-[0_0_8px_#00B074]"
                                 : hasVisited
-                                  ? "bg-[#00B074]/80"
-                                  : "bg-slate-500/50 group-hover/notch:bg-[#00B074]/70"
+                                  ? "bg-[#00B074]/85"
+                                  : "bg-[#00B074]/55 group-hover/notch:bg-[#34D399]"
                             )}
                           />
                         </span>
                       </button>
 
-                      {/* Etiqueta numérica (01, 02, 03) con contra-rotación exacta para quedar siempre derecha */}
+                      {/* Etiqueta numérica (01, 02, 03) siempre derecha mediante contra-rotación */}
                       <motion.span
                         aria-hidden="true"
                         style={{
@@ -879,7 +872,7 @@ export function About() {
                             ? "text-[#A7F3D0] drop-shadow-[0_0_8px_rgba(0,176,116,0.9)]"
                             : hasVisited
                               ? "text-[#00B074]"
-                              : "text-slate-400/85"
+                              : "text-slate-300/85"
                         )}
                       >
                         {founder.number}
@@ -889,20 +882,23 @@ export function About() {
                 })}
               </motion.div>
 
-              {/* 3. NÚCLEO CENTRAL QUIETO: Aro de progreso 1/3 -> 2/3 -> 3/3 + Cerradura KWS */}
+              {/* 3. NÚCLEO CENTRAL: Aro de progreso 1/3 -> 3/3 + Cerradura KWS -> Botón interactivo "Abrir bóveda" */}
               <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
                 <svg
                   viewBox="0 0 460 460"
                   className="absolute inset-0 size-full"
                   aria-hidden="true"
                 >
-                  {/* Bisel metálico elevado del núcleo */}
                   <circle
                     cx="230"
                     cy="230"
                     r="116"
                     fill="none"
-                    stroke="rgba(186,222,250,0.22)"
+                    stroke={
+                      isUnlocked
+                        ? "rgba(0,176,116,0.45)"
+                        : "rgba(186,222,250,0.22)"
+                    }
                     strokeWidth="2"
                   />
                   <circle
@@ -914,7 +910,6 @@ export function About() {
                     strokeWidth="4"
                   />
 
-                  {/* Pista base de los 3 tercios de progreso */}
                   {PROGRESS_ARCS.map((d, idx) => (
                     <path
                       key={`track-${idx}`}
@@ -926,7 +921,6 @@ export function About() {
                     />
                   ))}
 
-                  {/* Tercios completados en #00B074 */}
                   {PROGRESS_ARCS.map((d, idx) => {
                     const isFilled = idx < visitedCount
                     return (
@@ -955,7 +949,6 @@ export function About() {
                     )
                   })}
 
-                  {/* Aro completo continuo iluminado al alcanzar 3/3 */}
                   <motion.circle
                     cx="230"
                     cy="230"
@@ -964,14 +957,13 @@ export function About() {
                     stroke="#00B074"
                     strokeWidth="2"
                     initial={false}
-                    animate={{ opacity: isUnlocked ? 0.85 : 0 }}
+                    animate={{ opacity: isUnlocked ? 0.9 : 0 }}
                     transition={{ duration: 0.45 }}
                     style={{
                       filter: "drop-shadow(0 0 12px rgba(0,176,116,0.9))",
                     }}
                   />
 
-                  {/* Aro interior fino en el núcleo */}
                   <circle
                     cx="230"
                     cy="230"
@@ -979,14 +971,14 @@ export function About() {
                     fill="none"
                     stroke={
                       isUnlocked
-                        ? "rgba(0,176,116,0.3)"
+                        ? "rgba(0,176,116,0.35)"
                         : "rgba(180,215,245,0.08)"
                     }
                     strokeWidth="1"
                   />
                 </svg>
 
-                {/* Pulso radial de luz al desbloquear 3/3 o al confirmar ir a contacto */}
+                {/* Pulso radial de luz al destrabar 3/3 */}
                 {unlockPulseKey > 0 && !prefersReducedMotion && (
                   <motion.div
                     key={`unlock-pulse-${unlockPulseKey}`}
@@ -998,61 +990,174 @@ export function About() {
                   />
                 )}
 
-                {/* Silueta geométrica minimalista de la Cerradura KWS con giro limpio 0 -> 90deg al desbloquear */}
-                <motion.div
-                  animate={{
-                    rotate: isUnlocked ? 90 : 0,
-                    scale: isUnlocked ? 1.04 : 1,
-                  }}
-                  transition={
-                    prefersReducedMotion
-                      ? { duration: 0 }
-                      : {
-                          type: "spring",
-                          stiffness: 150,
-                          damping: 17,
-                          delay: isUnlocked ? 0.1 : 0,
-                        }
-                  }
-                  className="relative flex items-center justify-center"
-                >
-                  <svg
-                    width="48"
-                    height="56"
-                    viewBox="0 0 28 32"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-[46px] w-[40px] sm:h-[56px] sm:w-[48px] md:h-[62px] md:w-[54px]"
-                    aria-hidden="true"
-                    style={{
-                      filter: isUnlocked
-                        ? "drop-shadow(0 0 16px rgba(0,176,116,0.85))"
-                        : "drop-shadow(0 2px 6px rgba(0,0,0,0.8))",
-                      transition: "filter 0.45s ease",
+                {/* Estado 1: Cerradura KWS que gira 90° al desbloquear 3/3 */}
+                {!showOpenButton ? (
+                  <motion.div
+                    animate={{
+                      rotate: isUnlocked ? 90 : 0,
+                      scale: isUnlocked ? 1.05 : 1,
                     }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : {
+                            type: "spring",
+                            stiffness: 150,
+                            damping: 17,
+                          }
+                    }
+                    className="relative flex items-center justify-center"
                   >
-                    <path
-                      fillRule="evenodd"
-                      clipRule="evenodd"
-                      d="M14 2C8.477 2 4 6.477 4 12C4 14.95 5.28 17.6 7.31 19.43L4.4 29.2C4.26 29.66 4.6 30.12 5.08 30.12H10.1L11.75 21.55C12.45 21.84 13.21 22 14 22C14.79 22 15.55 21.84 16.25 21.55L17.9 30.12H22.92C23.4 30.12 23.74 29.66 23.6 29.2L20.69 19.43C22.72 17.6 24 14.95 24 12C24 6.477 19.523 2 14 2ZM14 7.5C11.515 7.5 9.5 9.515 9.5 12C9.5 13.56 10.295 14.935 11.5 15.74L10.35 20.5H17.65L16.5 15.74C17.705 14.935 18.5 13.56 18.5 12C18.5 9.515 16.485 7.5 14 7.5Z"
-                      fill={isUnlocked ? "#00B074" : "#0A1424"}
-                      stroke={
-                        isUnlocked
-                          ? "#A7F3D0"
-                          : "rgba(155, 192, 224, 0.28)"
-                      }
-                      strokeWidth={isUnlocked ? "0.8" : "1.1"}
+                    <svg
+                      width="48"
+                      height="56"
+                      viewBox="0 0 28 32"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-[46px] w-[40px] sm:h-[56px] sm:w-[48px] md:h-[62px] md:w-[54px]"
+                      aria-hidden="true"
                       style={{
-                        transition: "fill 0.45s ease, stroke 0.45s ease",
+                        filter: isUnlocked
+                          ? "drop-shadow(0 0 16px rgba(0,176,116,0.85))"
+                          : "drop-shadow(0 2px 6px rgba(0,0,0,0.8))",
+                        transition: "filter 0.4s ease",
                       }}
-                    />
-                  </svg>
-                </motion.div>
+                    >
+                      <path
+                        fillRule="evenodd"
+                        clipRule="evenodd"
+                        d="M14 2C8.477 2 4 6.477 4 12C4 14.95 5.28 17.6 7.31 19.43L4.4 29.2C4.26 29.66 4.6 30.12 5.08 30.12H10.1L11.75 21.55C12.45 21.84 13.21 22 14 22C14.79 22 15.55 21.84 16.25 21.55L17.9 30.12H22.92C23.4 30.12 23.74 29.66 23.6 29.2L20.69 19.43C22.72 17.6 24 14.95 24 12C24 6.477 19.523 2 14 2ZM14 7.5C11.515 7.5 9.5 9.515 9.5 12C9.5 13.56 10.295 14.935 11.5 15.74L10.35 20.5H17.65L16.5 15.74C17.705 14.935 18.5 13.56 18.5 12C18.5 9.515 16.485 7.5 14 7.5Z"
+                        fill={isUnlocked ? "#00B074" : "#0A1424"}
+                        stroke={
+                          isUnlocked ? "#A7F3D0" : "rgba(155, 192, 224, 0.28)"
+                        }
+                        strokeWidth={isUnlocked ? "0.8" : "1.1"}
+                        style={{
+                          transition: "fill 0.4s ease, stroke 0.4s ease",
+                        }}
+                      />
+                    </svg>
+                  </motion.div>
+                ) : (
+                  /* Estado 2: Núcleo iluminado en esmeralda convertido en botón interactivo "Abrir bóveda" */
+                  <motion.button
+                    ref={coreTriggerRef}
+                    type="button"
+                    data-vault-open-btn="true"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleOpenVault()
+                    }}
+                    initial={
+                      prefersReducedMotion
+                        ? false
+                        : { opacity: 0, scale: 0.84 }
+                    }
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                    aria-label="Abrir bóveda e ir a contacto"
+                    className="group/open pointer-events-auto relative flex h-[126px] w-[126px] cursor-pointer flex-col items-center justify-center rounded-full border border-[#34D399]/70 bg-[radial-gradient(circle_at_50%_38%,rgba(0,176,116,0.34)_0%,rgba(5,32,38,0.92)_68%,rgba(4,16,24,0.98)_100%)] text-center shadow-[0_0_28px_rgba(0,176,116,0.42),inset_0_0_22px_rgba(52,211,153,0.22)] transition-all duration-300 hover:scale-[1.04] hover:border-[#6EE7B7] hover:shadow-[0_0_40px_rgba(0,176,116,0.65),inset_0_0_28px_rgba(110,231,183,0.32)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6EE7B7] sm:h-[156px] sm:w-[156px] md:h-[176px] md:w-[176px]"
+                  >
+                    {/* Anillo pulsante sutil */}
+                    {!prefersReducedMotion && (
+                      <motion.span
+                        aria-hidden="true"
+                        animate={{
+                          scale: [1, 1.12, 1],
+                          opacity: [0.5, 0.12, 0.5],
+                        }}
+                        transition={{
+                          duration: 2.4,
+                          repeat: Infinity,
+                          ease: "easeInOut",
+                        }}
+                        className="pointer-events-none absolute inset-[-5px] rounded-full border border-[#34D399]/70"
+                      />
+                    )}
+
+                    {/* Pequeña cerradura desbloqueada (90°) */}
+                    <svg
+                      width="20"
+                      height="24"
+                      viewBox="0 0 28 32"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="mb-1.5 h-[22px] w-[19px] rotate-90 text-[#6EE7B7] drop-shadow-[0_0_10px_rgba(0,176,116,0.85)] transition-transform duration-300 group-hover/open:scale-110 sm:h-[26px] sm:w-[22px]"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        clipRule="evenodd"
+                        d="M14 2C8.477 2 4 6.477 4 12C4 14.95 5.28 17.6 7.31 19.43L4.4 29.2C4.26 29.66 4.6 30.12 5.08 30.12H10.1L11.75 21.55C12.45 21.84 13.21 22 14 22C14.79 22 15.55 21.84 16.25 21.55L17.9 30.12H22.92C23.4 30.12 23.74 29.66 23.6 29.2L20.69 19.43C22.72 17.6 24 14.95 24 12C24 6.477 19.523 2 14 2ZM14 7.5C11.515 7.5 9.5 9.515 9.5 12C9.5 13.56 10.295 14.935 11.5 15.74L10.35 20.5H17.65L16.5 15.74C17.705 14.935 18.5 13.56 18.5 12C18.5 9.515 16.485 7.5 14 7.5Z"
+                        fill="currentColor"
+                      />
+                    </svg>
+
+                    <span className="text-xs font-semibold tracking-wide text-white sm:text-sm">
+                      Abrir bóveda
+                    </span>
+                  </motion.button>
+                )}
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </div>
+
+      {/* PORTAL CIRCULAR DE APERTURA (nace exactamente en (cx, cy) del orificio central hacia #contacto) */}
+      {isMounted &&
+        portalState &&
+        createPortal(
+          <motion.div
+            aria-hidden="true"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: portalState.phase === "fading" ? 0 : 1 }}
+            transition={{ duration: 0.28, ease: "easeOut" }}
+            className="pointer-events-none fixed inset-0 z-[90] overflow-hidden"
+          >
+            {/* Superficie blanca expansiva con clip-path circular exacto desde (cx, cy) */}
+            <motion.div
+              initial={{
+                clipPath: `circle(0px at ${portalState.cx}px ${portalState.cy}px)`,
+              }}
+              animate={{
+                clipPath: `circle(${portalState.maxRadius}px at ${portalState.cx}px ${portalState.cy}px)`,
+              }}
+              transition={{
+                duration: 0.75,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="absolute inset-0 bg-[#FFFFFF]"
+            >
+              {/* Grilla tenue arquitectónica en armonía con #contacto */}
+              <div className="absolute inset-0 bg-[radial-gradient(rgba(11,37,69,0.04)_1px,transparent_1px)] [background-size:28px_28px]" />
+            </motion.div>
+
+            {/* Anillo luminoso esmeralda #00B074 bordeando el frente de onda circular */}
+            <motion.div
+              style={{
+                left: portalState.cx,
+                top: portalState.cy,
+              }}
+              initial={{
+                width: 0,
+                height: 0,
+                opacity: 0.95,
+              }}
+              animate={{
+                width: portalState.maxRadius * 2,
+                height: portalState.maxRadius * 2,
+                opacity: [0.95, 0.9, 0],
+              }}
+              transition={{
+                duration: 0.75,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-[#00B074] shadow-[0_0_32px_#00B074,inset_0_0_24px_rgba(0,176,116,0.35)]"
+            />
+          </motion.div>,
+          document.body
+        )}
     </section>
   )
 }

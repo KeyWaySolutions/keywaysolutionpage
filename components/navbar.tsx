@@ -37,7 +37,18 @@ export function Navbar() {
   useEffect(() => {
     const updateNavState = () => {
       const heroEl = document.getElementById("inicio")
+      const contactEl = document.getElementById("contacto")
       const vh = window.innerHeight || 800
+
+      // Volver automáticamente a azul marino #0B2545 al entrar en la sección blanca #contacto
+      const isInLightContact = contactEl
+        ? contactEl.getBoundingClientRect().top <= 56
+        : false
+
+      if (isInLightContact) {
+        setDarkSurface(false)
+        return
+      }
 
       if (heroEl) {
         const rect = heroEl.getBoundingClientRect()
