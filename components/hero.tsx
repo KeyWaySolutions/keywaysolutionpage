@@ -68,16 +68,23 @@ const RULER_TICKS = Array.from({ length: 25 }, (_, i) => i)
 
 export function Hero() {
   const portalRef = useRef<HTMLDivElement>(null)
+  const heroSpanRef = useRef<HTMLDivElement>(null)
   const mouseRef = useRef({ x: 0, y: 0 })
   const isSnappingRef = useRef(false)
   const prefersReducedMotion = Boolean(useReducedMotion())
   const [isVisible, setIsVisible] = useState(true)
   const [isPortalOpen, setIsPortalOpen] = useState(false)
 
-  // Riel único compartido: progress continuo 0 -> 1 para Hero + revelación radial de #proceso
+  // Riel del portal Hero -> #proceso (misma altura 195vh/210vh: 100% intacta la velocidad y el Navbar)
   const { scrollYProgress } = useScroll({
-    target: portalRef,
+    target: heroSpanRef,
     offset: ["start start", "end end"],
+  })
+
+  // Tramo de salida (+35vh extra en sticky + llegada de #soluciones por encima) para retroceso 3D claro
+  const { scrollYProgress: exitProgress } = useScroll({
+    target: heroSpanRef,
+    offset: ["end end", "end 15%"],
   })
 
   // 0.00 -> 0.12 (Despeje rápido): eslogan, botón, haz de luz y grilla blanca desaparecen antes de que el logo crezca
@@ -86,23 +93,53 @@ export function Hero() {
   const gridOpacity = useTransform(scrollYProgress, [0, 0.12], [1, 0])
   const beamOpacity = useTransform(scrollYProgress, [0, 0.12], [1, 0])
 
-  // 0.18 -> 0.90 (Portal expansivo suave y progresivo alineado al centro exacto del hueco de la cerradura: 50% 44%)
+  // 0.20 -> 0.90 (Portal expansivo alineado a 50% 44%; estrictamente 0% antes de 0.20 sin residuos)
   const processClipPath = useTransform(scrollYProgress, (p) => {
-    const t = Math.min(Math.max((p - 0.18) / 0.72, 0), 1)
+    if (p <= 0.2) return "circle(0% at 50% 44%)"
+    const t = Math.min(Math.max((p - 0.2) / 0.7, 0), 1)
     const radius = Math.pow(t, 1.45) * 150
     return `circle(${radius.toFixed(2)}% at 50% 44%)`
   })
 
-  // Opacity progresiva 0 -> 1 en 0.18 -> 0.28 para evitar cualquier "puntito negro" duro flotando sobre blanco
-  const portalLayerOpacity = useTransform(scrollYProgress, [0.18, 0.28], [0, 1])
+  // Opacity estrictamente 0 hasta progress >= 0.22 para eliminar cualquier punto gris/oscuro residual
+  const portalLayerOpacity = useTransform(scrollYProgress, [0, 0.22, 0.3], [0, 0, 1])
 
-  // Profundidad de entrada del contenido interno de #proceso: scale(0.72 -> 1) y opacity(0 -> 1)
-  const processScale = useTransform(
+  // Profundidad de entrada (0.20 -> 0.90: scale 0.72 -> 1, opacity 0 -> 1)
+  // + retroceso 3D claramente perceptible al bajar hacia #soluciones:
+  // scale: 1 -> 0.84, opacity: 1 -> 0.12, y: 0 -> 50px, filter: blur(0px) -> blur(4px)
+  const processEnterScale = useTransform(
     scrollYProgress,
-    [0.18, 0.9],
+    [0.2, 0.9],
     prefersReducedMotion ? [1, 1] : [0.72, 1]
   )
-  const processOpacity = useTransform(scrollYProgress, [0.22, 0.76], [0, 1])
+  const processEnterOpacity = useTransform(scrollYProgress, [0.22, 0.76], [0, 1])
+
+  const processScale = useTransform(
+    [processEnterScale, exitProgress],
+    ([enterScale, exit]: number[]) => {
+      if (prefersReducedMotion) return 1
+      const exitT = Math.min(Math.max(exit, 0), 1)
+      return enterScale * (1 - exitT * 0.16)
+    }
+  )
+  const processOpacity = useTransform(
+    [processEnterOpacity, exitProgress],
+    ([enterOp, exit]: number[]) => {
+      if (prefersReducedMotion) return enterOp
+      const exitT = Math.min(Math.max(exit, 0), 1)
+      return enterOp * (1 - exitT * 0.88)
+    }
+  )
+  const processExitY = useTransform(
+    exitProgress,
+    [0, 1],
+    prefersReducedMotion ? [0, 0] : [0, 50]
+  )
+  const processExitFilter = useTransform(exitProgress, (exit) => {
+    if (prefersReducedMotion || exit <= 0.01) return "blur(0px)"
+    const px = Math.min(Math.max(exit, 0), 1) * 4
+    return `blur(${px.toFixed(2)}px)`
+  })
 
   // Alternar pointer-events únicamente al cruzar progress = 0.88 (cero re-renders continuos)
   useMotionValueEvent(scrollYProgress, "change", (v) => {
@@ -156,10 +193,10 @@ export function Hero() {
       t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2
 
     const getTransitionEndY = () => {
-      const portalEl = portalRef.current
-      if (portalEl) {
+      const spanEl = heroSpanRef.current
+      if (spanEl) {
         return Math.max(
-          Math.round(portalEl.offsetTop + portalEl.offsetHeight - window.innerHeight),
+          Math.round(spanEl.offsetTop + spanEl.offsetHeight - window.innerHeight),
           1
         )
       }
@@ -292,15 +329,22 @@ export function Hero() {
 
   return (
     <div
-      id="inicio"
       ref={portalRef}
-      className="relative h-[195vh] bg-[#06080d] md:h-[210vh]"
+      className="relative h-[230vh] bg-[#06080d] md:h-[245vh]"
     >
-      {/* Ancla #proceso posicionada exactamente en progress = 1 (bottom-[100vh]) */}
+      {/* Span exacto del portal Hero -> #proceso (195vh/210vh) que conserva intacto el timing del Hero y el Navbar */}
+      <div
+        id="inicio"
+        ref={heroSpanRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[195vh] md:h-[210vh]"
+      />
+
+      {/* Ancla #proceso posicionada exactamente en progress = 1 del portal (135vh desde abajo = 110vh desktop / 95vh mobile) */}
       <div
         id="proceso"
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-[100vh] h-px"
+        className="pointer-events-none absolute inset-x-0 bottom-[135vh] h-px"
       />
 
       {/* Único escenario fijado a la pantalla con Hero (z-10) y #proceso revelado desde la cerradura (z-20) */}
@@ -474,15 +518,9 @@ export function Hero() {
             <div className="pointer-events-auto mt-5 sm:mt-6 flex items-center justify-center">
               <a
                 href="#contacto"
-                className="group relative inline-flex items-center justify-center gap-2 rounded-full bg-[#0B2545] px-7 py-3 text-sm font-medium text-white shadow-[0_14px_30px_-8px_rgba(11,37,69,0.48),0_4px_12px_rgba(0,56,101,0.22)] transition-all duration-200 hover:bg-[#003865] hover:shadow-[0_18px_36px_-8px_rgba(0,56,101,0.52),0_0_18px_rgba(0,176,116,0.18)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+                className="group relative inline-flex items-center justify-center rounded-full bg-[#0B2545] px-7 py-3 text-sm font-medium text-white shadow-[0_14px_30px_-8px_rgba(11,37,69,0.48),0_4px_12px_rgba(0,56,101,0.22)] transition-all duration-200 hover:bg-[#003865] hover:shadow-[0_18px_36px_-8px_rgba(0,56,101,0.52),0_0_18px_rgba(0,176,116,0.18)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
               >
                 <span>Agendar Consulta</span>
-                <span
-                  aria-hidden="true"
-                  className="transition-transform duration-200 group-hover:translate-x-0.5"
-                >
-                  →
-                </span>
 
                 {/* Micro-punto luminoso verde esmeralda (#00B074) en el borde superior derecho */}
                 <span
@@ -514,6 +552,8 @@ export function Hero() {
             contentStyle={{
               scale: processScale,
               opacity: processOpacity,
+              y: processExitY,
+              filter: processExitFilter,
               transformOrigin: "50% 44%",
             }}
           />

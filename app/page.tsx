@@ -1,5 +1,6 @@
 import { Navbar } from "@/components/navbar"
 import { Hero } from "@/components/hero"
+import { Solutions } from "@/components/solutions"
 import { About } from "@/components/about"
 import { Contact } from "@/components/contact"
 import { Footer } from "@/components/footer"
@@ -13,20 +14,21 @@ export default function Page() {
         {/* Escenario Sticky Portal compartido: Hero (z-10) -> revelación radial de #proceso desde la cerradura (z-20) */}
         <Hero />
 
-        {/* Continuidad directa en #06080d hacia las secciones inferiores tras liberarse el sticky */}
+        {/* Continuidad sin costuras: sube suavemente sobre el #proceso hundiéndose en profundidad */}
         <div
           id="dark-content-surface"
-          className="relative z-10 bg-[#06080d] text-foreground overflow-clip"
+          className="relative z-20 -mt-[18vh] bg-transparent text-foreground overflow-clip"
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-0 overflow-clip"
+            className="pointer-events-none absolute inset-x-0 top-[26vh] bottom-0 z-0 overflow-clip"
           >
             <AnimatedBG />
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#06080d] to-transparent" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-[#06080d] to-transparent" />
           </div>
 
           <div className="relative z-10">
+            <Solutions />
             <About />
             <Contact />
             <Footer />
