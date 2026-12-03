@@ -583,12 +583,12 @@ export function Solutions() {
 
   return (
     <section
-      className="relative overflow-x-clip bg-[#06080d] pt-0 pb-36 text-white md:pb-48"
+      className="relative overflow-x-clip bg-[linear-gradient(to_bottom,transparent_0%,rgba(6,8,13,0.9)_180px,#06080d_320px,#06080d_100%)] pt-0 pb-36 text-white md:pb-48"
     >
-      {/* Grilla de puntos muy sutil y destellos tenues de fondo */}
+      {/* Grilla de puntos muy sutil difuminada desde arriba (cero frontera recta) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.03)_1px,transparent_1px)] [background-size:24px_24px]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.03)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:linear-gradient(to_bottom,transparent_0%,black_280px)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_280px)]"
       />
       <div
         aria-hidden="true"
@@ -596,13 +596,13 @@ export function Solutions() {
       />
 
       <div className="relative z-10 mx-auto max-w-5xl px-4 md:px-6">
-        {/* Puente "El pulso que desciende": hilo vertical de luz esmeralda entre #proceso y #soluciones */}
+        {/* Puente "El pulso que desciende": hilo vertical limpio y centrado sin bordes cortados */}
         <div
           ref={bridgeRef}
           aria-hidden="true"
-          className="relative mx-auto flex h-40 w-full items-stretch justify-center md:h-56"
+          className="relative mx-auto flex h-28 w-full items-stretch justify-center md:h-36"
         >
-          <div className="relative h-full w-[2px] bg-white/10">
+          <div className="relative h-full w-[2px] bg-gradient-to-b from-transparent via-white/10 to-white/10">
             <motion.div
               style={{
                 scaleY: bridgeLineScaleY,
@@ -621,7 +621,7 @@ export function Solutions() {
           </div>
         </div>
 
-        {/* 1. Encabezado encendido por el pulso de luz + segundo tramo corto hacia IDE 01 */}
+        {/* 1. Encabezado encendido por el pulso de luz + tramo inferior con aire real hacia IDE 01 */}
         <div
           id="soluciones"
           ref={titleRef}
@@ -637,10 +637,10 @@ export function Solutions() {
             Soluciones diseñadas a tu medida.
           </motion.h2>
 
-          {/* Segundo tramo corto del hilo conectando el título con el borde superior del IDE 01 */}
+          {/* Tramo inferior del hilo (h-14 md:h-16) rematando en punto luminoso sobre el borde del IDE 01 */}
           <div
             aria-hidden="true"
-            className="relative mt-5 mb-2 h-10 w-[2px] bg-white/10 md:mt-6 md:h-12"
+            className="relative mt-5 h-14 w-[2px] bg-white/10 md:mt-6 md:h-16"
           >
             <motion.div
               style={{
@@ -648,6 +648,11 @@ export function Solutions() {
                 transformOrigin: "top",
               }}
               className="h-full w-full bg-gradient-to-b from-[#00B074] to-[#6EE7B7] shadow-[0_0_12px_rgba(0,176,116,0.7)] will-change-transform"
+            />
+            {/* Punto de contacto luminoso justo donde el haz toca el marco blanco del IDE 01 */}
+            <motion.span
+              style={{ opacity: lowerThreadScaleY }}
+              className="pointer-events-none absolute bottom-0 left-1/2 h-1.5 w-1.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-[#00B074] shadow-[0_0_12px_#00B074]"
             />
           </div>
         </div>

@@ -68,22 +68,23 @@ const RULER_TICKS = Array.from({ length: 25 }, (_, i) => i)
 
 export function Hero() {
   const portalRef = useRef<HTMLDivElement>(null)
+  const heroSpanRef = useRef<HTMLDivElement>(null)
   const mouseRef = useRef({ x: 0, y: 0 })
   const isSnappingRef = useRef(false)
   const prefersReducedMotion = Boolean(useReducedMotion())
   const [isVisible, setIsVisible] = useState(true)
   const [isPortalOpen, setIsPortalOpen] = useState(false)
 
-  // Riel único compartido: progress continuo 0 -> 1 para Hero + revelación radial de #proceso
+  // Riel del portal Hero -> #proceso (misma altura 195vh/210vh: 100% intacta la velocidad y el Navbar)
   const { scrollYProgress } = useScroll({
-    target: portalRef,
+    target: heroSpanRef,
     offset: ["start start", "end end"],
   })
 
-  // Retroceso en profundidad de #proceso al comenzar a bajar hacia #soluciones (scroll 100% libre)
+  // Tramo de salida (+35vh extra en sticky + llegada de #soluciones por encima) para retroceso 3D claro
   const { scrollYProgress: exitProgress } = useScroll({
-    target: portalRef,
-    offset: ["end end", "end start"],
+    target: heroSpanRef,
+    offset: ["end end", "end 15%"],
   })
 
   // 0.00 -> 0.12 (Despeje rápido): eslogan, botón, haz de luz y grilla blanca desaparecen antes de que el logo crezca
@@ -104,7 +105,8 @@ export function Hero() {
   const portalLayerOpacity = useTransform(scrollYProgress, [0, 0.22, 0.3], [0, 0, 1])
 
   // Profundidad de entrada (0.20 -> 0.90: scale 0.72 -> 1, opacity 0 -> 1)
-  // + retroceso suave de salida hacia #soluciones (scale 1 -> 0.93, opacity 1 -> 0.35, y 0 -> 24px)
+  // + retroceso 3D claramente perceptible al bajar hacia #soluciones:
+  // scale: 1 -> 0.84, opacity: 1 -> 0.12, y: 0 -> 50px, filter: blur(0px) -> blur(4px)
   const processEnterScale = useTransform(
     scrollYProgress,
     [0.2, 0.9],
@@ -116,23 +118,28 @@ export function Hero() {
     [processEnterScale, exitProgress],
     ([enterScale, exit]: number[]) => {
       if (prefersReducedMotion) return 1
-      const exitT = Math.min(Math.max(exit / 0.75, 0), 1)
-      return enterScale * (1 - exitT * 0.07)
+      const exitT = Math.min(Math.max(exit, 0), 1)
+      return enterScale * (1 - exitT * 0.16)
     }
   )
   const processOpacity = useTransform(
     [processEnterOpacity, exitProgress],
     ([enterOp, exit]: number[]) => {
       if (prefersReducedMotion) return enterOp
-      const exitT = Math.min(Math.max(exit / 0.75, 0), 1)
-      return enterOp * (1 - exitT * 0.65)
+      const exitT = Math.min(Math.max(exit, 0), 1)
+      return enterOp * (1 - exitT * 0.88)
     }
   )
   const processExitY = useTransform(
     exitProgress,
-    [0, 0.75],
-    prefersReducedMotion ? [0, 0] : [0, 24]
+    [0, 1],
+    prefersReducedMotion ? [0, 0] : [0, 50]
   )
+  const processExitFilter = useTransform(exitProgress, (exit) => {
+    if (prefersReducedMotion || exit <= 0.01) return "blur(0px)"
+    const px = Math.min(Math.max(exit, 0), 1) * 4
+    return `blur(${px.toFixed(2)}px)`
+  })
 
   // Alternar pointer-events únicamente al cruzar progress = 0.88 (cero re-renders continuos)
   useMotionValueEvent(scrollYProgress, "change", (v) => {
@@ -186,10 +193,10 @@ export function Hero() {
       t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2
 
     const getTransitionEndY = () => {
-      const portalEl = portalRef.current
-      if (portalEl) {
+      const spanEl = heroSpanRef.current
+      if (spanEl) {
         return Math.max(
-          Math.round(portalEl.offsetTop + portalEl.offsetHeight - window.innerHeight),
+          Math.round(spanEl.offsetTop + spanEl.offsetHeight - window.innerHeight),
           1
         )
       }
@@ -322,15 +329,22 @@ export function Hero() {
 
   return (
     <div
-      id="inicio"
       ref={portalRef}
-      className="relative h-[195vh] bg-[#06080d] md:h-[210vh]"
+      className="relative h-[230vh] bg-[#06080d] md:h-[245vh]"
     >
-      {/* Ancla #proceso posicionada exactamente en progress = 1 (bottom-[100vh]) */}
+      {/* Span exacto del portal Hero -> #proceso (195vh/210vh) que conserva intacto el timing del Hero y el Navbar */}
+      <div
+        id="inicio"
+        ref={heroSpanRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[195vh] md:h-[210vh]"
+      />
+
+      {/* Ancla #proceso posicionada exactamente en progress = 1 del portal (135vh desde abajo = 110vh desktop / 95vh mobile) */}
       <div
         id="proceso"
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-[100vh] h-px"
+        className="pointer-events-none absolute inset-x-0 bottom-[135vh] h-px"
       />
 
       {/* Único escenario fijado a la pantalla con Hero (z-10) y #proceso revelado desde la cerradura (z-20) */}
@@ -545,6 +559,7 @@ export function Hero() {
               scale: processScale,
               opacity: processOpacity,
               y: processExitY,
+              filter: processExitFilter,
               transformOrigin: "50% 44%",
             }}
           />

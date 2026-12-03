@@ -715,6 +715,11 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
           </div>
         </div>
       </motion.div>
+      {/* Difuminado inferior a #06080d puro para eliminar cualquier costura con #soluciones */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-32 bg-gradient-to-t from-[#06080d] to-transparent"
+      />
     </section>
   )
 }
