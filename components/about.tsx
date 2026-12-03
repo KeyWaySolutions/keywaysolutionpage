@@ -16,52 +16,50 @@ import { cn } from "@/lib/utils"
 interface LockPinMember {
   id: string
   number: string
-  pillarTitle: string
   name: string
   role?: string
+  badgeLabel: string
+  bio: string
   linkedin: string
-  description: string
   tone: "titanium" | "sapphire" | "deep-sapphire"
 }
 
+const RESTING_BADGE = "SOCIOS FUNDADORES · UTN"
+const RESTING_BIO =
+  "Somos tres socios fundadores y estudiantes avanzados de Ingeniería en Sistemas. Unimos formación técnica sólida y práctica real para diseñar, programar y acompañar cada proyecto de principio a fin."
+
 const LOCK_PINS: LockPinMember[] = [
   {
-    id: "trato-directo",
+    id: "octavio-leiva",
     number: "01",
-    pillarTitle: "Trato directo",
     name: "Octavio Leiva",
     role: "",
+    badgeLabel: "OCTAVIO LEIVA · SOCIO FUNDADOR",
+    bio: "Estudiante avanzado de Ingeniería en Sistemas y co-fundador de KeyWay Solutions. Enfocado en arquitectura de software, desarrollo full-stack y construcción de soluciones a medida.",
     linkedin: "https://www.linkedin.com/in/octavio-leiva-048407288",
-    description:
-      "Sin intermediarios ni capas comerciales: hablás desde el día uno con quienes diseñan y construyen tu solución.",
     tone: "titanium",
   },
   {
-    id: "ingenieria-real",
+    id: "damian-ducret",
     number: "02",
-    pillarTitle: "Ingeniería real",
     name: "Damián Ducret",
     role: "",
+    badgeLabel: "DAMIÁN DUCRET · SOCIO FUNDADOR",
+    bio: "Estudiante avanzado de Ingeniería en Sistemas y co-fundador de KeyWay Solutions. Enfocado en ingeniería de sistemas, integraciones técnicas y desarrollo orientado a resultados reales.",
     linkedin: "https://www.linkedin.com/in/damian-ducret",
-    description:
-      "Arquitectura limpia, criterio técnico y código pensado para responder en producción desde el primer lanzamiento.",
     tone: "sapphire",
   },
   {
-    id: "escala-propia",
+    id: "valentina-schenberger",
     number: "03",
-    pillarTitle: "Escala propia",
     name: "Valentina Schenberger",
     role: "",
+    badgeLabel: "VALENTINA SCHENBERGER · SOCIA FUNDADORA",
+    bio: "Estudiante avanzada de Ingeniería en Sistemas y co-fundadora de KeyWay Solutions. Aporta análisis de sistemas, diseño técnico y desarrollo enfocado en ordenar y potenciar cada operación.",
     linkedin: "https://www.linkedin.com/in/valentinaschenberger2004",
-    description:
-      "Tecnología tuya, documentada y sin ataduras, preparada para sumar módulos y crecer al ritmo de tu negocio.",
     tone: "deep-sapphire",
   },
 ]
-
-const RESTING_COPY =
-  "Tres especialistas alineados de punta a punta con tu negocio."
 
 const ELEVATED_Y = -52
 
@@ -72,15 +70,18 @@ const PIN_SPRING = {
   mass: 0.9,
 }
 
-function LinkedInIcon({ className }: { className?: string }) {
+function LinkedInIcon() {
   return (
     <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="15"
+      height="15"
       viewBox="0 0 24 24"
       fill="currentColor"
+      className="w-[15px] h-[15px] shrink-0 block text-slate-300 transition-colors duration-200 group-hover:text-[#00B074]"
       aria-hidden="true"
-      className={className}
     >
-      <path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z" />
+      <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
     </svg>
   )
 }
@@ -181,7 +182,7 @@ function PinCylinderVisual({
           {/* Rebotes internos de luz esmeralda en el cristal superior */}
           <div
             className={cn(
-              "pointer-events-none absolute inset-x-0 bottom-0 h-10 transition-opacity duration-300 md:h-14",
+              "pointer-events-none absolute inset-x-0 bottom-0 h-[40px] transition-opacity duration-300 md:h-[52px]",
               celebratePulse && isLocked
                 ? "opacity-100"
                 : isLocked
@@ -235,7 +236,7 @@ function PinCylinderVisual({
           {/* Refracción interna esmeralda debajo de la junta */}
           <div
             className={cn(
-              "pointer-events-none absolute inset-x-0 top-0 h-9 transition-opacity duration-300 md:h-12",
+              "pointer-events-none absolute inset-x-0 top-0 h-[36px] transition-opacity duration-300 md:h-[46px]",
               celebratePulse && isLocked
                 ? "opacity-100"
                 : isLocked
@@ -251,7 +252,7 @@ function PinCylinderVisual({
           {/* Destello esmeralda en el borde inferior cuando el pin está elevado */}
           <div
             className={cn(
-              "pointer-events-none absolute inset-x-0 bottom-0 h-9 transition-opacity duration-300",
+              "pointer-events-none absolute inset-x-0 bottom-0 h-[36px] transition-opacity duration-300",
               !isLocked ? "opacity-95" : "opacity-15"
             )}
             style={{
@@ -325,7 +326,7 @@ interface InteractiveLockPinProps {
   flareCount: number
   celebratePulse: boolean
   prefersReducedMotion: boolean
-  onSetLocked: (index: number, locked: boolean) => void
+  onLockPin: (index: number) => void
   onHoverChange: (pinId: string | null) => void
   onSelect: (pinId: string) => void
 }
@@ -339,17 +340,18 @@ function InteractiveLockPin({
   flareCount,
   celebratePulse,
   prefersReducedMotion,
-  onSetLocked,
+  onLockPin,
   onHoverChange,
   onSelect,
 }: InteractiveLockPinProps) {
-  // MotionValue explícito para que drag="y" siempre encaje limpio en 0 o ELEVATED_Y sin quedar a mitad de camino
+  // Solo el pin sin alinear (Pin 03 antes de encastrar) se puede arrastrar/bajar; 01 y 02 permanecen alineados
+  const canDragToLock = !isLocked
   const y = useMotionValue(isLocked ? 0 : ELEVATED_Y)
   const [isDragging, setIsDragging] = useState(false)
   const wasDraggingRef = useRef(false)
   const hasEnteredRef = useRef(false)
 
-  // Entrada inicial suave al entrar al viewport y sincronización de estado locked <-> y
+  // Entrada limpia al viewport manteniendo 01 & 02 en y=0 y 03 en y=-52px
   useEffect(() => {
     const targetY = isLocked ? 0 : ELEVATED_Y
 
@@ -360,7 +362,7 @@ function InteractiveLockPin({
     }
 
     if (!isInView) {
-      y.set(isLocked ? -24 : ELEVATED_Y - 24)
+      y.set(isLocked ? -16 : ELEVATED_Y - 16)
       return
     }
 
@@ -377,23 +379,21 @@ function InteractiveLockPin({
     return () => controls.stop()
   }, [isLocked, isInView, index, prefersReducedMotion, y])
 
-  const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+  const handleDragEnd = (
+    _: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
     setIsDragging(false)
+    if (!canDragToLock) return
+
     const currentY = y.get()
     const snapThreshold = ELEVATED_Y * 0.45 // -23.4px
+    const shouldLock = info.velocity.y > 160 || currentY > snapThreshold
 
-    const shouldLock =
-      info.velocity.y > 160
-        ? true
-        : info.velocity.y < -160
-          ? false
-          : currentY > snapThreshold
-
-    if (shouldLock !== isLocked) {
-      onSetLocked(index, shouldLock)
+    if (shouldLock) {
+      onLockPin(index)
     } else {
-      // Aunque no cambie de estado, siempre vuelve con spring al tope exacto (0 o -52)
-      animate(y, shouldLock ? 0 : ELEVATED_Y, PIN_SPRING)
+      animate(y, ELEVATED_Y, PIN_SPRING)
     }
 
     window.setTimeout(() => {
@@ -403,7 +403,7 @@ function InteractiveLockPin({
 
   return (
     <div className="relative flex items-center justify-center">
-      {/* Guía visual obvia sobre el láser cuando el pin está sin alinear (punto pulsante + micro-flecha descendente) */}
+      {/* Guía visual obvia sobre el láser cuando Pin 03 está sin alinear (punto pulsante + micro-flecha descendente) */}
       <AnimatePresence>
         {!isLocked && (
           <motion.div
@@ -423,7 +423,7 @@ function InteractiveLockPin({
                   repeat: Infinity,
                   ease: "easeOut",
                 }}
-                className="absolute top-1/2 left-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#00B074]"
+                className="absolute top-1/2 left-1/2 size-[16px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#00B074]"
               />
             )}
 
@@ -439,25 +439,25 @@ function InteractiveLockPin({
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
-              className="block size-2.5 rounded-full bg-[#D1FAE5] shadow-[0_0_12px_#00B074,0_0_26px_#00B074,0_0_40px_rgba(0,176,116,0.85)]"
+              className="block size-[10px] rounded-full bg-[#D1FAE5] shadow-[0_0_12px_#00B074,0_0_26px_#00B074,0_0_40px_rgba(0,176,116,0.85)]"
             />
-            <span className="absolute top-1/2 left-1/2 h-[1.5px] w-14 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-transparent via-[#A7F3D0] to-transparent md:w-16" />
+            <span className="absolute top-1/2 left-1/2 h-[1.5px] w-[56px] -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-transparent via-[#A7F3D0] to-transparent md:w-[64px]" />
 
             {/* Micro-flecha descendente animada invitando a bajar la pieza hacia el láser */}
             <motion.div
               animate={
                 prefersReducedMotion
                   ? undefined
-                  : { y: [0, 5, 0], opacity: [0.55, 1, 0.55] }
+                  : { y: [0, 5, 0], opacity: [0.6, 1, 0.6] }
               }
               transition={{
                 duration: 1.5,
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
-              className="absolute top-3 left-1/2 -translate-x-1/2 text-[#00B074] drop-shadow-[0_0_8px_rgba(0,176,116,0.9)]"
+              className="absolute top-[12px] left-1/2 -translate-x-1/2 text-[#00B074] drop-shadow-[0_0_8px_rgba(0,176,116,0.9)]"
             >
-              <ChevronDown className="size-4 stroke-[2.25]" />
+              <ChevronDown className="h-[16px] w-[16px] stroke-[2.25]" />
             </motion.div>
           </motion.div>
         )}
@@ -471,25 +471,25 @@ function InteractiveLockPin({
           initial={{ scale: 0.35, opacity: 0.95 }}
           animate={{ scale: 2.2, opacity: 0 }}
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="pointer-events-none absolute top-1/2 left-1/2 z-30 size-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(167,243,208,0.95)_0%,rgba(0,176,116,0.5)_38%,transparent_72%)] md:size-24"
+          className="pointer-events-none absolute top-1/2 left-1/2 z-30 size-[68px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(167,243,208,0.95)_0%,rgba(0,176,116,0.5)_38%,transparent_72%)] md:size-[96px]"
         />
       )}
 
-      {/* Pin cilíndrico arrastrable y clicable */}
+      {/* Pin cilíndrico: 01 y 02 seleccionan bio al clic/hover sin desalinearse; 03 baja a encastrarse */}
       <motion.div
         role="button"
         tabIndex={0}
-        aria-pressed={isLocked}
+        aria-pressed={isActive}
         aria-label={`Pieza ${pin.number} — ${pin.name}. ${
           isLocked
-            ? "Pieza alineada. Tocá o arrastrá hacia arriba para liberar."
+            ? "Pieza alineada. Seleccioná para ver el perfil del socio fundador."
             : "Tocá o arrastrá hacia abajo para alinear la llave."
         }`}
         style={{ y }}
         initial={prefersReducedMotion ? false : { opacity: 0 }}
         animate={{ opacity: isInView || prefersReducedMotion ? 1 : 0 }}
         transition={{ duration: 0.45, delay: index * 0.08 }}
-        drag="y"
+        drag={canDragToLock ? "y" : false}
         dragConstraints={{
           top: ELEVATED_Y - 10,
           bottom: 12,
@@ -497,6 +497,7 @@ function InteractiveLockPin({
         dragElastic={0.14}
         dragMomentum={false}
         onDragStart={() => {
+          if (!canDragToLock) return
           wasDraggingRef.current = true
           setIsDragging(true)
           onSelect(pin.id)
@@ -516,25 +517,28 @@ function InteractiveLockPin({
         onClick={(e) => {
           e.stopPropagation()
           if (wasDraggingRef.current) return
-          const isTouchLike =
-            e.nativeEvent instanceof PointerEvent
-              ? e.nativeEvent.pointerType !== "mouse"
-              : false
-          if (isTouchLike) {
+          if (!isLocked) {
+            onLockPin(index)
+          } else {
             onSelect(pin.id)
           }
-          onSetLocked(index, !isLocked)
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault()
             e.stopPropagation()
-            onSelect(pin.id)
-            onSetLocked(index, !isLocked)
+            if (!isLocked) {
+              onLockPin(index)
+            } else {
+              onSelect(pin.id)
+            }
           }
         }}
         className={cn(
-          "group relative cursor-grab touch-none rounded-[22px] outline-none will-change-transform active:cursor-grabbing",
+          "group relative rounded-[22px] outline-none will-change-transform",
+          canDragToLock
+            ? "cursor-grab touch-none active:cursor-grabbing"
+            : "cursor-pointer",
           "focus-visible:ring-2 focus-visible:ring-[#00B074] focus-visible:ring-offset-4 focus-visible:ring-offset-[#06080d]"
         )}
       >
@@ -587,7 +591,7 @@ export function About() {
   const prefersReducedMotion = useReducedMotion() ?? false
   const isInView = useInView(stageRef, { once: true, amount: 0.2 })
 
-  // Estado inicial obligatorio: 01 y 02 alineados (true), 03 claramente elevado (false, y: -52px)
+  // Estado inicial exacto: Pin 01 y Pin 02 alineados (true), Pin 03 elevado (false, y: -52px)
   const [lockedPins, setLockedPins] = useState<[boolean, boolean, boolean]>([
     true,
     true,
@@ -621,35 +625,34 @@ export function About() {
     prevAllLockedRef.current = allLocked
   }, [allLocked])
 
-  const handleSetLocked = useCallback((index: number, nextLocked: boolean) => {
+  const handleLockPin = useCallback((index: number) => {
     setLockedPins((prev) => {
-      if (prev[index] === nextLocked) return prev
+      if (prev[index]) return prev
       const next: [boolean, boolean, boolean] = [...prev] as [
         boolean,
         boolean,
         boolean,
       ]
-      next[index] = nextLocked
+      next[index] = true
       return next
     })
-    if (nextLocked) {
-      setFlareCounts((prev) => {
-        const next: [number, number, number] = [...prev] as [
-          number,
-          number,
-          number,
-        ]
-        next[index] = prev[index] + 1
-        return next
-      })
-    }
+    setFlareCounts((prev) => {
+      const next: [number, number, number] = [...prev] as [
+        number,
+        number,
+        number,
+      ]
+      next[index] = prev[index] + 1
+      return next
+    })
   }, [])
 
   const handleHoverChange = useCallback((pinId: string | null) => {
     setHoveredPinId(pinId)
-    if (pinId === null) {
-      setSelectedPinId(null)
-    }
+  }, [])
+
+  const handleSelectPin = useCallback((pinId: string) => {
+    setSelectedPinId(pinId)
   }, [])
 
   const activePinId = hoveredPinId ?? selectedPinId
@@ -716,7 +719,7 @@ export function About() {
                   scaleY: celebratePulse ? 1.55 : allLocked ? 1.2 : 0.95,
                 }}
                 transition={{ duration: 0.4, ease: "easeOut" }}
-                className="absolute inset-x-0 top-1/2 h-12 -translate-y-1/2 bg-[linear-gradient(90deg,transparent_0%,rgba(0,176,116,0.08)_12%,rgba(0,176,116,0.25)_50%,rgba(0,176,116,0.08)_88%,transparent_100%)] blur-xl"
+                className="absolute inset-x-0 top-1/2 h-[48px] -translate-y-1/2 bg-[linear-gradient(90deg,transparent_0%,rgba(0,176,116,0.08)_12%,rgba(0,176,116,0.25)_50%,rgba(0,176,116,0.08)_88%,transparent_100%)] blur-xl"
               />
 
               {/* Línea central de 1px con glow esmeralda progresivo */}
@@ -762,16 +765,16 @@ export function About() {
                   flareCount={flareCounts[index]}
                   celebratePulse={celebratePulse}
                   prefersReducedMotion={prefersReducedMotion}
-                  onSetLocked={handleSetLocked}
+                  onLockPin={handleLockPin}
                   onHoverChange={handleHoverChange}
-                  onSelect={setSelectedPinId}
+                  onSelect={handleSelectPin}
                 />
               ))}
             </div>
           </div>
 
-          {/* 3. Nombres + ícono de LinkedIn 100% visibles (fijos debajo de cada columna) */}
-          <div className="relative z-10 mx-auto mt-3 grid w-full max-w-4xl grid-cols-3 gap-1.5 px-2 sm:gap-6 sm:px-6 md:mt-4 md:gap-10">
+          {/* 3. Nombres + ícono SVG explícito de LinkedIn (siempre nítido en PC y mobile) */}
+          <div className="relative z-10 mx-auto mt-[14px] grid w-full max-w-4xl grid-cols-3 gap-1.5 px-2 sm:gap-6 sm:px-6 md:mt-[18px] md:gap-10">
             {LOCK_PINS.map((pin) => {
               const isActive = activePinId === pin.id
               return (
@@ -797,21 +800,19 @@ export function About() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Ver perfil de LinkedIn de ${pin.name}`}
-                    className="group inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full px-2 py-1 transition-colors duration-200 hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074] sm:px-3"
+                    className={cn(
+                      "group inline-flex items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1.5 transition-all hover:border-[#00B074]/50 hover:bg-[#00B074]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074] sm:px-3",
+                      isActive && "border-[#00B074]/40 bg-[#00B074]/[0.06]"
+                    )}
                   >
-                    <span
-                      className={cn(
-                        "text-xs font-medium transition-colors duration-200 group-hover:text-white sm:text-sm md:text-[15px]",
-                        isActive ? "text-white" : "text-white/90"
-                      )}
-                    >
+                    <span className="text-xs font-medium leading-tight text-white/95 sm:text-sm">
                       {pin.name}
                     </span>
-                    <LinkedInIcon className="h-4 w-4 shrink-0 text-slate-400 transition-colors duration-200 group-hover:text-[#00B074]" />
+                    <LinkedInIcon />
                   </a>
 
                   {pin.role && pin.role.trim().length > 0 && (
-                    <span className="mt-0.5 text-xs text-slate-400">
+                    <span className="mt-1 text-xs text-slate-400">
                       {pin.role}
                     </span>
                   )}
@@ -821,35 +822,28 @@ export function About() {
           </div>
         </div>
 
-        {/* 4. Bloque descriptivo inferior con altura fija (cero saltos de layout) */}
-        <div className="mx-auto mt-6 max-w-2xl px-6 text-center md:mt-8">
-          <div className="flex min-h-[68px] flex-col items-center justify-center">
+        {/* 4. Bloque descriptivo de socios fundadores con altura fija (cero saltos de layout) */}
+        <div className="mx-auto mt-[28px] max-w-2xl px-6 text-center md:mt-[32px]">
+          <div className="flex min-h-[104px] flex-col items-center justify-start">
             <AnimatePresence mode="wait" initial={false}>
-              <motion.p
+              <motion.div
                 key={activePin ? activePin.id : "resting"}
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
-                className="text-pretty text-sm leading-relaxed md:text-base"
+                className="flex flex-col items-center"
               >
-                {activePin ? (
-                  <>
-                    <span className="font-medium text-[#00B074]">
-                      {activePin.pillarTitle}
-                    </span>
-                    <span className="mx-2 text-[#00B074]/60">·</span>
-                    <span className="text-slate-200">
-                      {activePin.description}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-slate-300">{RESTING_COPY}</span>
-                )}
-              </motion.p>
+                <span className="mb-2 font-mono text-[11px] font-semibold tracking-[0.16em] text-[#00B074] uppercase">
+                  {activePin ? activePin.badgeLabel : RESTING_BADGE}
+                </span>
+                <p className="text-pretty text-sm leading-relaxed text-slate-200 md:text-base">
+                  {activePin ? activePin.bio : RESTING_BIO}
+                </p>
+              </motion.div>
             </AnimatePresence>
 
-            <div className="mt-2 h-4">
+            <div className="mt-2.5 h-[18px]">
               <AnimatePresence>
                 {!allLocked && !lockedPins[2] && (
                   <motion.p
