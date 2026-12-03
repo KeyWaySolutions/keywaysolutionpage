@@ -80,29 +80,59 @@ export function Hero() {
     offset: ["start start", "end end"],
   })
 
+  // Retroceso en profundidad de #proceso al comenzar a bajar hacia #soluciones (scroll 100% libre)
+  const { scrollYProgress: exitProgress } = useScroll({
+    target: portalRef,
+    offset: ["end end", "end start"],
+  })
+
   // 0.00 -> 0.12 (Despeje rápido): eslogan, botón, haz de luz y grilla blanca desaparecen antes de que el logo crezca
   const uiOpacity = useTransform(scrollYProgress, [0, 0.12], [1, 0])
   const uiTranslateY = useTransform(scrollYProgress, [0, 0.12], [0, 18])
   const gridOpacity = useTransform(scrollYProgress, [0, 0.12], [1, 0])
   const beamOpacity = useTransform(scrollYProgress, [0, 0.12], [1, 0])
 
-  // 0.18 -> 0.90 (Portal expansivo suave y progresivo alineado al centro exacto del hueco de la cerradura: 50% 44%)
+  // 0.20 -> 0.90 (Portal expansivo alineado a 50% 44%; estrictamente 0% antes de 0.20 sin residuos)
   const processClipPath = useTransform(scrollYProgress, (p) => {
-    const t = Math.min(Math.max((p - 0.18) / 0.72, 0), 1)
+    if (p <= 0.2) return "circle(0% at 50% 44%)"
+    const t = Math.min(Math.max((p - 0.2) / 0.7, 0), 1)
     const radius = Math.pow(t, 1.45) * 150
     return `circle(${radius.toFixed(2)}% at 50% 44%)`
   })
 
-  // Opacity progresiva 0 -> 1 en 0.18 -> 0.28 para evitar cualquier "puntito negro" duro flotando sobre blanco
-  const portalLayerOpacity = useTransform(scrollYProgress, [0.18, 0.28], [0, 1])
+  // Opacity estrictamente 0 hasta progress >= 0.22 para eliminar cualquier punto gris/oscuro residual
+  const portalLayerOpacity = useTransform(scrollYProgress, [0, 0.22, 0.3], [0, 0, 1])
 
-  // Profundidad de entrada del contenido interno de #proceso: scale(0.72 -> 1) y opacity(0 -> 1)
-  const processScale = useTransform(
+  // Profundidad de entrada (0.20 -> 0.90: scale 0.72 -> 1, opacity 0 -> 1)
+  // + retroceso suave de salida hacia #soluciones (scale 1 -> 0.93, opacity 1 -> 0.35, y 0 -> 24px)
+  const processEnterScale = useTransform(
     scrollYProgress,
-    [0.18, 0.9],
+    [0.2, 0.9],
     prefersReducedMotion ? [1, 1] : [0.72, 1]
   )
-  const processOpacity = useTransform(scrollYProgress, [0.22, 0.76], [0, 1])
+  const processEnterOpacity = useTransform(scrollYProgress, [0.22, 0.76], [0, 1])
+
+  const processScale = useTransform(
+    [processEnterScale, exitProgress],
+    ([enterScale, exit]: number[]) => {
+      if (prefersReducedMotion) return 1
+      const exitT = Math.min(Math.max(exit / 0.75, 0), 1)
+      return enterScale * (1 - exitT * 0.07)
+    }
+  )
+  const processOpacity = useTransform(
+    [processEnterOpacity, exitProgress],
+    ([enterOp, exit]: number[]) => {
+      if (prefersReducedMotion) return enterOp
+      const exitT = Math.min(Math.max(exit / 0.75, 0), 1)
+      return enterOp * (1 - exitT * 0.65)
+    }
+  )
+  const processExitY = useTransform(
+    exitProgress,
+    [0, 0.75],
+    prefersReducedMotion ? [0, 0] : [0, 24]
+  )
 
   // Alternar pointer-events únicamente al cruzar progress = 0.88 (cero re-renders continuos)
   useMotionValueEvent(scrollYProgress, "change", (v) => {
@@ -514,6 +544,7 @@ export function Hero() {
             contentStyle={{
               scale: processScale,
               opacity: processOpacity,
+              y: processExitY,
               transformOrigin: "50% 44%",
             }}
           />

@@ -471,29 +471,100 @@ function SystemsMicroVisual({ activeId }: { activeId: string }) {
 export function Solutions() {
   const prefersReducedMotion = Boolean(useReducedMotion())
   const [isDesktop, setIsDesktop] = useState(false)
+  const isDesktopRef = useRef(false)
 
   const [webActive, setWebActive] = useState<string>("landing")
   const [aiActive, setAiActive] = useState<string>("agentes")
   const [sysActive, setSysActive] = useState<string>("erp-crm")
 
+  const bridgeRef = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLDivElement>(null)
+  const card1Ref = useRef<HTMLDivElement>(null)
   const card2Ref = useRef<HTMLDivElement>(null)
   const card3Ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 768px)")
-    const update = () => setIsDesktop(mq.matches)
+    const update = () => {
+      isDesktopRef.current = mq.matches
+      setIsDesktop(mq.matches)
+    }
     update()
     mq.addEventListener("change", update)
     return () => mq.removeEventListener("change", update)
   }, [])
 
-  // Cuando IDE 02 sube sobre IDE 01, IDE 01 se achica suavemente (1 -> 0.94) y se atenúa apenas
+  // 1. Puente con hilo vertical de luz esmeralda entre #proceso y el título de #soluciones
+  const { scrollYProgress: bridgeProgress } = useScroll({
+    target: bridgeRef,
+    offset: ["start 88%", "end 45%"],
+  })
+  const bridgeLineScaleY = useTransform(
+    bridgeProgress,
+    [0, 1],
+    prefersReducedMotion ? [1, 1] : [0, 1]
+  )
+  const bridgeTipTop = useTransform(bridgeProgress, (v) => `${Math.min(Math.max(v, 0), 1) * 100}%`)
+  const bridgeTipOpacity = useTransform(bridgeProgress, [0, 0.08, 0.94, 1], [0, 1, 1, 0.45])
+
+  // 2. Encendido suave del título "Soluciones diseñadas a tu medida." + segundo tramo corto hacia IDE 01
+  const { scrollYProgress: titleProgress } = useScroll({
+    target: titleRef,
+    offset: ["start 86%", "start 50%"],
+  })
+  const titleOpacity = useTransform(
+    titleProgress,
+    [0, 1],
+    prefersReducedMotion ? [1, 1] : [0.25, 1]
+  )
+  const titleY = useTransform(
+    titleProgress,
+    [0, 1],
+    prefersReducedMotion ? [0, 0] : [16, 0]
+  )
+  const lowerThreadScaleY = useTransform(
+    titleProgress,
+    [0.35, 1],
+    prefersReducedMotion ? [1, 1] : [0, 1]
+  )
+
+  // 3. Entrada iluminada del IDE 01 (Blanco) + apilado suave cuando IDE 02 sube encima
+  const { scrollYProgress: card1EnterProgress } = useScroll({
+    target: card1Ref,
+    offset: ["start 92%", "start 52%"],
+  })
   const { scrollYProgress: card2Progress } = useScroll({
     target: card2Ref,
     offset: ["start 85%", "start 16%"],
   })
-  const ide1Scale = useTransform(card2Progress, [0, 1], [1, 0.94])
-  const ide1Opacity = useTransform(card2Progress, [0, 1], [1, 0.86])
+
+  const ide1Scale = useTransform(
+    [card1EnterProgress, card2Progress],
+    ([enter, stack]: number[]) => {
+      if (prefersReducedMotion) return 1
+      const enterScale = 0.95 + Math.min(Math.max(enter, 0), 1) * 0.05
+      const stackScale = isDesktopRef.current
+        ? 1 - Math.min(Math.max(stack, 0), 1) * 0.06
+        : 1
+      return enterScale * stackScale
+    }
+  )
+  const ide1Opacity = useTransform(
+    [card1EnterProgress, card2Progress],
+    ([enter, stack]: number[]) => {
+      if (prefersReducedMotion) return 1
+      const enterOp = 0.75 + Math.min(Math.max(enter, 0), 1) * 0.25
+      const stackOp = isDesktopRef.current
+        ? 1 - Math.min(Math.max(stack, 0), 1) * 0.14
+        : 1
+      return enterOp * stackOp
+    }
+  )
+  const ide1HaloOpacity = useTransform(
+    card1EnterProgress,
+    [0, 1],
+    prefersReducedMotion ? [1, 1] : [0.15, 1]
+  )
 
   // Cuando IDE 03 sube sobre IDE 02, IDE 02 se achica suavemente (1 -> 0.94) y se atenúa apenas
   const { scrollYProgress: card3Progress } = useScroll({
@@ -512,8 +583,7 @@ export function Solutions() {
 
   return (
     <section
-      id="soluciones"
-      className="relative overflow-x-clip bg-[#06080d] pt-24 pb-32 text-white scroll-mt-16"
+      className="relative overflow-x-clip bg-[#06080d] pt-0 pb-36 text-white md:pb-48"
     >
       {/* Grilla de puntos muy sutil y destellos tenues de fondo */}
       <div
@@ -522,34 +592,86 @@ export function Solutions() {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-48 h-[460px] w-[820px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,56,101,0.14)_0%,rgba(0,176,116,0.05)_50%,transparent_75%)] blur-[90px]"
+        className="pointer-events-none absolute left-1/2 top-72 h-[460px] w-[820px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,56,101,0.14)_0%,rgba(0,176,116,0.05)_50%,transparent_75%)] blur-[90px]"
       />
 
       <div className="relative z-10 mx-auto max-w-5xl px-4 md:px-6">
-        {/* 1. Encabezado limpio y centrado (misma línea minimalista de #proceso) */}
-        <div className="mx-auto mb-14 max-w-3xl text-center md:mb-16">
-          <h2 className="text-balance text-3xl font-medium tracking-tight text-white sm:text-4xl md:text-[2.75rem] md:leading-[1.12]">
+        {/* Puente "El pulso que desciende": hilo vertical de luz esmeralda entre #proceso y #soluciones */}
+        <div
+          ref={bridgeRef}
+          aria-hidden="true"
+          className="relative mx-auto flex h-40 w-full items-stretch justify-center md:h-56"
+        >
+          <div className="relative h-full w-[2px] bg-white/10">
+            <motion.div
+              style={{
+                scaleY: bridgeLineScaleY,
+                transformOrigin: "top",
+              }}
+              className="h-full w-full bg-gradient-to-b from-[#003865] via-[#00B074] to-[#6EE7B7] shadow-[0_0_16px_rgba(0,176,116,0.75)] will-change-transform"
+            />
+            {/* Punto de luz brillante en la punta que desciende con el scroll */}
+            <motion.span
+              style={{
+                top: bridgeTipTop,
+                opacity: bridgeTipOpacity,
+              }}
+              className="pointer-events-none absolute left-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#A7F3D0] shadow-[0_0_12px_#00B074,0_0_24px_#6EE7B7]"
+            />
+          </div>
+        </div>
+
+        {/* 1. Encabezado encendido por el pulso de luz + segundo tramo corto hacia IDE 01 */}
+        <div
+          id="soluciones"
+          ref={titleRef}
+          className="mx-auto flex max-w-3xl flex-col items-center text-center scroll-mt-24"
+        >
+          <motion.h2
+            style={{
+              opacity: titleOpacity,
+              y: titleY,
+            }}
+            className="text-balance pt-3 text-3xl font-medium tracking-tight text-white sm:text-4xl md:text-[2.75rem] md:leading-[1.12] will-change-transform"
+          >
             Soluciones diseñadas a tu medida.
-          </h2>
+          </motion.h2>
+
+          {/* Segundo tramo corto del hilo conectando el título con el borde superior del IDE 01 */}
+          <div
+            aria-hidden="true"
+            className="relative mt-5 mb-2 h-10 w-[2px] bg-white/10 md:mt-6 md:h-12"
+          >
+            <motion.div
+              style={{
+                scaleY: lowerThreadScaleY,
+                transformOrigin: "top",
+              }}
+              className="h-full w-full bg-gradient-to-b from-[#00B074] to-[#6EE7B7] shadow-[0_0_12px_rgba(0,176,116,0.7)] will-change-transform"
+            />
+          </div>
         </div>
 
         {/* 2. Contenedor de las 3 Ventanas IDE Apilables (Sticky Stacking Cards en Desktop) */}
-        <div className="flex flex-col gap-8 md:gap-28">
+        <div className="flex flex-col gap-10 md:gap-32">
           {/* =================================================================
               IDE 01 — SOLUCIONES WEB (Tema Light Architectural: Blanco Puro)
              ================================================================= */}
-          <div className="md:sticky md:top-[11vh] z-10">
+          <div ref={card1Ref} className="relative md:sticky md:top-[11vh] z-10">
+            {/* Halo radial suave detrás del IDE 01 para un paso intencional y luminoso de oscuro a blanco */}
+            <motion.div
+              aria-hidden="true"
+              style={{ opacity: ide1HaloOpacity }}
+              className="pointer-events-none absolute -inset-6 -z-10 rounded-3xl bg-[#00B074]/10 blur-3xl"
+            />
+
             <motion.article
-              style={
-                enableStackTransform
-                  ? {
-                      scale: ide1Scale,
-                      opacity: ide1Opacity,
-                      transformOrigin: "top center",
-                    }
-                  : undefined
-              }
-              className="overflow-hidden rounded-2xl border border-slate-200 bg-[#FFFFFF] text-[#0B2545] shadow-[0_30px_80px_rgba(0,0,0,0.45)] will-change-transform"
+              style={{
+                scale: ide1Scale,
+                opacity: ide1Opacity,
+                transformOrigin: "top center",
+              }}
+              className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#FFFFFF] text-[#0B2545] shadow-[0_30px_80px_rgba(0,0,0,0.45)] will-change-transform md:min-h-[450px]"
             >
               {/* Barra superior ultra fina */}
               <div className="flex items-center justify-between border-b border-slate-200 bg-[#F8FAFC] px-5 py-3">
@@ -564,9 +686,9 @@ export function Solutions() {
               </div>
 
               {/* Layout interno en 2 columnas */}
-              <div className="flex flex-col md:flex-row">
-                {/* Sidebar izquierda compacta (horizontal en mobile) */}
-                <aside className="flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-slate-200 bg-[#F8FAFC] p-3 md:w-[220px] md:flex-col md:gap-1 md:border-b-0 md:border-r md:p-4">
+              <div className="flex flex-1 flex-col md:flex-row">
+                {/* Sidebar izquierda compacta (alto contraste en ítem activo) */}
+                <aside className="flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-slate-200 bg-[#F8FAFC] p-3 md:w-[220px] md:flex-col md:gap-1.5 md:border-b-0 md:border-r md:p-4">
                   {WEB_OPTIONS.map((opt) => {
                     const isActive = opt.id === webActive
                     return (
@@ -575,10 +697,10 @@ export function Solutions() {
                         type="button"
                         onClick={() => setWebActive(opt.id)}
                         className={cn(
-                          "relative shrink-0 rounded-lg px-3 py-2 text-left text-xs font-medium transition-all duration-200 cursor-pointer md:w-full md:rounded-md md:py-2.5",
+                          "relative shrink-0 rounded-lg border px-3 py-2 text-left text-xs transition-all duration-200 cursor-pointer md:w-full md:rounded-md md:py-2.5",
                           isActive
-                            ? "bg-white text-[#0B2545] shadow-xs ring-1 ring-slate-200/80 md:border-l-2 md:border-l-[#00B074] md:rounded-l-none"
-                            : "text-slate-500 hover:bg-slate-200/50 hover:text-[#0B2545]"
+                            ? "border-[#00B074]/25 bg-[#00B074]/[0.08] font-semibold text-[#0B2545] md:rounded-l-none md:border-l-[3px] md:border-l-[#00B074]"
+                            : "border-transparent font-medium text-slate-500 hover:bg-slate-100/80 hover:text-[#0B2545]"
                         )}
                       >
                         {opt.label}
@@ -650,7 +772,7 @@ export function Solutions() {
                     }
                   : undefined
               }
-              className="overflow-hidden rounded-2xl border border-white/10 bg-[#0B101B] text-white shadow-[0_30px_90px_rgba(0,0,0,0.65)] will-change-transform"
+              className="flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0B101B] text-white shadow-[0_30px_90px_rgba(0,0,0,0.65)] will-change-transform md:min-h-[450px]"
             >
               {/* Barra superior ultra fina */}
               <div className="flex items-center justify-between border-b border-white/10 bg-[#080C15] px-5 py-3">
@@ -665,8 +787,8 @@ export function Solutions() {
               </div>
 
               {/* Layout interno en 2 columnas */}
-              <div className="flex flex-col md:flex-row">
-                <aside className="flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 bg-[#080C15] p-3 md:w-[220px] md:flex-col md:gap-1 md:border-b-0 md:border-r md:p-4">
+              <div className="flex flex-1 flex-col md:flex-row">
+                <aside className="flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 bg-[#080C15] p-3 md:w-[220px] md:flex-col md:gap-1.5 md:border-b-0 md:border-r md:p-4">
                   {AI_OPTIONS.map((opt) => {
                     const isActive = opt.id === aiActive
                     return (
@@ -677,7 +799,7 @@ export function Solutions() {
                         className={cn(
                           "relative shrink-0 rounded-lg px-3 py-2 text-left text-xs font-medium transition-all duration-200 cursor-pointer md:w-full md:rounded-md md:py-2.5",
                           isActive
-                            ? "bg-white/[0.06] text-white md:border-l-2 md:border-l-[#00B074] md:rounded-l-none"
+                            ? "bg-white/[0.06] text-white md:border-l-[3px] md:border-l-[#00B074] md:rounded-l-none"
                             : "text-slate-400 hover:bg-white/[0.03] hover:text-slate-200"
                         )}
                       >
@@ -739,7 +861,7 @@ export function Solutions() {
               IDE 03 — SISTEMAS A MEDIDA (Tema Deep Sapphire Navy: Corporativo)
              ================================================================= */}
           <div ref={card3Ref} className="md:sticky md:top-[17vh] z-30">
-            <article className="overflow-hidden rounded-2xl border border-[#38BDF8]/15 bg-gradient-to-br from-[#081F3D] to-[#061428] text-white shadow-[0_30px_90px_rgba(0,0,0,0.7)]">
+            <article className="flex flex-col overflow-hidden rounded-2xl border border-[#38BDF8]/15 bg-gradient-to-br from-[#081F3D] to-[#061428] text-white shadow-[0_30px_90px_rgba(0,0,0,0.7)] md:min-h-[450px]">
               {/* Barra superior ultra fina */}
               <div className="flex items-center justify-between border-b border-[#38BDF8]/15 bg-[#06162C]/80 px-5 py-3">
                 <div className="flex items-center gap-1.5">
@@ -753,8 +875,8 @@ export function Solutions() {
               </div>
 
               {/* Layout interno en 2 columnas */}
-              <div className="flex flex-col md:flex-row">
-                <aside className="flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-[#38BDF8]/15 bg-[#06162C]/80 p-3 md:w-[220px] md:flex-col md:gap-1 md:border-b-0 md:border-r md:p-4">
+              <div className="flex flex-1 flex-col md:flex-row">
+                <aside className="flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-[#38BDF8]/15 bg-[#06162C]/80 p-3 md:w-[220px] md:flex-col md:gap-1.5 md:border-b-0 md:border-r md:p-4">
                   {SYSTEMS_OPTIONS.map((opt) => {
                     const isActive = opt.id === sysActive
                     return (
@@ -765,7 +887,7 @@ export function Solutions() {
                         className={cn(
                           "relative shrink-0 rounded-lg px-3 py-2 text-left text-xs font-medium transition-all duration-200 cursor-pointer md:w-full md:rounded-md md:py-2.5",
                           isActive
-                            ? "bg-white/[0.08] text-white md:border-l-2 md:border-l-[#00B074] md:rounded-l-none"
+                            ? "bg-white/[0.08] text-white md:border-l-[3px] md:border-l-[#00B074] md:rounded-l-none"
                             : "text-slate-300/75 hover:bg-white/[0.04] hover:text-white"
                         )}
                       >
