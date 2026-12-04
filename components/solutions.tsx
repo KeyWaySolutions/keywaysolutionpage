@@ -8,6 +8,7 @@ import {
   useTransform,
 } from "framer-motion"
 import { ArrowRight, Check, Sparkles } from "lucide-react"
+import { useContactVault } from "@/components/contact-vault-context"
 import { cn } from "@/lib/utils"
 
 interface SolutionOption {
@@ -556,6 +557,7 @@ function SystemsMicroVisual({ activeId }: { activeId: string }) {
 
 export function Solutions() {
   const prefersReducedMotion = Boolean(useReducedMotion())
+  const { openContact } = useContactVault()
   const isDesktopRef = useRef(false)
 
   const [webActive, setWebActive] = useState<string>("landing")
@@ -692,18 +694,7 @@ export function Solutions() {
     service: string
   ) => {
     e.preventDefault()
-    window.dispatchEvent(
-      new CustomEvent("kws:select-solution", {
-        detail: { service },
-      })
-    )
-    const contactEl = document.getElementById("contacto")
-    if (contactEl) {
-      contactEl.scrollIntoView({
-        behavior: prefersReducedMotion ? "auto" : "smooth",
-        block: "start",
-      })
-    }
+    openContact({ service, origin: null })
   }
 
   const enableStackTransform = !prefersReducedMotion
@@ -782,7 +773,7 @@ export function Solutions() {
         </div>
 
         {/* 2. Contenedor de las 3 Ventanas IDE Apilables (Sticky Stacking Cards en Mobile y Desktop) */}
-        <div className="flex flex-col">
+        <div className="flex flex-col pb-[140px] md:pb-0">
           {/* =================================================================
               IDE 01 — SOLUCIONES WEB (Tema Light Architectural: Blanco Puro)
              ================================================================= */}
@@ -898,7 +889,7 @@ export function Solutions() {
           {/* =================================================================
               IDE 02 — AUTOMATIZACIÓN & IA (Tema Dark Obsidian: Alto Contraste)
              ================================================================= */}
-          <div ref={slot2AnchorRef} aria-hidden="true" className="mt-[64px] h-0 w-full md:mt-32" />
+          <div ref={slot2AnchorRef} aria-hidden="true" className="mt-[84px] h-0 w-full md:mt-32" />
           <div ref={card2Ref} className="sticky top-[110px] z-20 md:top-[14vh]">
             <motion.article
               style={
@@ -965,7 +956,7 @@ export function Solutions() {
           {/* =================================================================
               IDE 03 — SISTEMAS A MEDIDA (Tema Deep Sapphire Navy: Corporativo)
              ================================================================= */}
-          <div ref={slot3AnchorRef} aria-hidden="true" className="mt-[64px] h-0 w-full md:mt-32" />
+          <div ref={slot3AnchorRef} aria-hidden="true" className="mt-[84px] h-0 w-full md:mt-32" />
           <div ref={card3Ref} className="sticky top-[148px] z-30 md:top-[17vh]">
             <article className="flex flex-col overflow-hidden rounded-2xl border border-[#38BDF8]/15 bg-gradient-to-br from-[#081F3D] to-[#061428] text-white shadow-[0_30px_90px_rgba(0,0,0,0.7)] md:min-h-[450px]">
               {/* Barra superior clicable para traer ventana al frente */}

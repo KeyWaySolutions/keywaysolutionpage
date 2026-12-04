@@ -1,7 +1,6 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { createPortal } from "react-dom"
 import {
   animate,
   motion,
@@ -9,6 +8,7 @@ import {
   useReducedMotion,
   useTransform,
 } from "framer-motion"
+import { useContactVault } from "@/components/contact-vault-context"
 import { cn } from "@/lib/utils"
 
 interface FounderDialItem {
@@ -137,17 +137,10 @@ function LinkedInIcon() {
   )
 }
 
-interface PortalOverlayState {
-  cx: number
-  cy: number
-  maxRadius: number
-  phase: "expanding" | "fading"
-}
-
 export function About() {
   const prefersReducedMotion = useReducedMotion() ?? false
+  const { isContactOpen, openContact } = useContactVault()
 
-  const [isMounted, setIsMounted] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
   const [visited, setVisited] = useState<[boolean, boolean, boolean]>([
     true,
@@ -159,9 +152,6 @@ export function About() {
   const [isDraggingDial, setIsDraggingDial] = useState(false)
   const [showOpenButton, setShowOpenButton] = useState(false)
   const [isOpeningVault, setIsOpeningVault] = useState(false)
-  const [portalState, setPortalState] = useState<PortalOverlayState | null>(
-    null
-  )
 
   // Ángulo mecánico continuo del dial + contra-rotación en tiempo real para mantener 01/02/03 derechos
   const dialRotation = useMotionValue(0)
@@ -186,14 +176,13 @@ export function About() {
   })
   const suppressClickRef = useRef(false)
   const prevUnlockedRef = useRef(false)
-  const openTimersRef = useRef<number[]>([])
 
+  // Resetear el estado mecánico de expansión del dial cuando el usuario cierra la bóveda
   useEffect(() => {
-    setIsMounted(true)
-    return () => {
-      openTimersRef.current.forEach((id) => window.clearTimeout(id))
+    if (!isContactOpen) {
+      setIsOpeningVault(false)
     }
-  }, [])
+  }, [isContactOpen])
 
   const visitedCount = visited.filter(Boolean).length
   const isUnlocked = visitedCount === 3
@@ -268,15 +257,9 @@ export function About() {
     [animateDialToAngle]
   )
 
-  /** Coreografía de apertura desde el orificio central (Abrir bóveda -> portal circular blanco hacia #contacto) */
+  /** Coreografía de apertura desde el orificio central (Abrir bóveda -> portal circular blanco hacia overlay #contacto) */
   const handleOpenVault = useCallback(() => {
     if (isOpeningVault) return
-
-    const contactEl = document.getElementById("contacto")
-    if (prefersReducedMotion) {
-      contactEl?.scrollIntoView({ behavior: "auto", block: "start" })
-      return
-    }
 
     const triggerEl = coreTriggerRef.current ?? dialRef.current
     const rect = triggerEl?.getBoundingClientRect()
@@ -284,41 +267,11 @@ export function About() {
     const vh = window.innerHeight || 800
     const cx = rect ? rect.left + rect.width / 2 : vw * 0.65
     const cy = rect ? rect.top + rect.height / 2 : vh * 0.5
-    const maxRadius =
-      Math.hypot(Math.max(cx, vw - cx), Math.max(cy, vh - cy)) * 1.06
-
-    openTimersRef.current.forEach((id) => window.clearTimeout(id))
-    openTimersRef.current = []
 
     setIsOpeningVault(true)
     setUnlockPulseKey((k) => k + 1)
-    setPortalState({
-      cx,
-      cy,
-      maxRadius,
-      phase: "expanding",
-    })
-
-    // Al completarse la expansión (~0.75s), posicionar instantáneamente en #contacto y desvanecer el portal sin saltos
-    const scrollTimer = window.setTimeout(() => {
-      const target = document.getElementById("contacto")
-      if (target) {
-        const top = target.getBoundingClientRect().top + window.scrollY
-        window.scrollTo({
-          top: Math.max(0, top),
-          behavior: "instant" as ScrollBehavior,
-        })
-      }
-      setPortalState((prev) => (prev ? { ...prev, phase: "fading" } : null))
-    }, 760)
-
-    const cleanupTimer = window.setTimeout(() => {
-      setPortalState(null)
-      setIsOpeningVault(false)
-    }, 1060)
-
-    openTimersRef.current = [scrollTimer, cleanupTimer]
-  }, [isOpeningVault, prefersReducedMotion])
+    openContact({ origin: { cx, cy } })
+  }, [isOpeningVault, openContact])
 
   /** Arrastre circular nativo sobre el dial (mouse y táctil) */
   const getPointerAngleDeg = (clientX: number, clientY: number): number => {
@@ -415,7 +368,7 @@ export function About() {
   return (
     <section
       id="nosotros"
-      className="relative overflow-hidden bg-[#06080d] pt-[96px] pb-[64px] text-white scroll-mt-4 md:py-[88px]"
+      className="relative flex min-h-[100dvh] items-center overflow-hidden bg-[#06080d] pt-[96px] pb-[64px] text-white scroll-mt-4 md:py-[88px]"
     >
       {/* Grilla de puntos ultra sutil continua con el resto de la web */}
       <div
@@ -1103,61 +1056,6 @@ export function About() {
           </div>
         </div>
       </div>
-
-      {/* PORTAL CIRCULAR DE APERTURA (nace exactamente en (cx, cy) del orificio central hacia #contacto) */}
-      {isMounted &&
-        portalState &&
-        createPortal(
-          <motion.div
-            aria-hidden="true"
-            initial={{ opacity: 1 }}
-            animate={{ opacity: portalState.phase === "fading" ? 0 : 1 }}
-            transition={{ duration: 0.28, ease: "easeOut" }}
-            className="pointer-events-none fixed inset-0 z-[90] overflow-hidden"
-          >
-            {/* Superficie blanca expansiva con clip-path circular exacto desde (cx, cy) */}
-            <motion.div
-              initial={{
-                clipPath: `circle(0px at ${portalState.cx}px ${portalState.cy}px)`,
-              }}
-              animate={{
-                clipPath: `circle(${portalState.maxRadius}px at ${portalState.cx}px ${portalState.cy}px)`,
-              }}
-              transition={{
-                duration: 0.75,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              className="absolute inset-0 bg-[#FFFFFF]"
-            >
-              {/* Grilla tenue arquitectónica en armonía con #contacto */}
-              <div className="absolute inset-0 bg-[radial-gradient(rgba(11,37,69,0.04)_1px,transparent_1px)] [background-size:28px_28px]" />
-            </motion.div>
-
-            {/* Anillo luminoso esmeralda #00B074 bordeando el frente de onda circular */}
-            <motion.div
-              style={{
-                left: portalState.cx,
-                top: portalState.cy,
-              }}
-              initial={{
-                width: 0,
-                height: 0,
-                opacity: 0.95,
-              }}
-              animate={{
-                width: portalState.maxRadius * 2,
-                height: portalState.maxRadius * 2,
-                opacity: [0.95, 0.9, 0],
-              }}
-              transition={{
-                duration: 0.75,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-[#00B074] shadow-[0_0_32px_#00B074,inset_0_0_24px_rgba(0,176,116,0.35)]"
-            />
-          </motion.div>,
-          document.body
-        )}
     </section>
   )
 }

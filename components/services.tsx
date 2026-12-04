@@ -67,20 +67,20 @@ const PROCESS_STAGES: [
 const NODE_X_PERCENTS = [10, 30, 50, 70, 90]
 const NODE_X_COORDS = [96, 288, 480, 672, 864]
 
-// Coordenadas calibradas del grafo serpentino (S-Curve) para mobile sobre viewBox 340x304
+// Coordenadas calibradas del grafo serpentino (S-Curve) para mobile sobre viewBox 340x276
 const MOBILE_NODES = [
-  { x: 88, y: 38 },
-  { x: 252, y: 38 },
-  { x: 252, y: 140 },
-  { x: 88, y: 140 },
-  { x: 170, y: 232 },
+  { x: 88, y: 34 },
+  { x: 252, y: 34 },
+  { x: 252, y: 124 },
+  { x: 88, y: 124 },
+  { x: 170, y: 206 },
 ] as const
 
 const MOBILE_SEGMENTS = [
-  "M 88 38 L 252 38",
-  "M 252 38 C 322 38, 322 140, 252 140",
-  "M 252 140 L 88 140",
-  "M 88 140 C 18 140, 18 232, 170 232",
+  "M 88 34 L 252 34",
+  "M 252 34 C 322 34, 322 124, 252 124",
+  "M 252 124 L 88 124",
+  "M 88 124 C 18 124, 18 206, 170 206",
 ] as const
 
 interface ServicesProps {
@@ -114,8 +114,8 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
       className={cn(
         "relative overflow-hidden bg-[#06080d] text-white",
         portalMode
-          ? "flex h-full w-full items-center justify-center overflow-y-auto pt-14 pb-5 sm:pt-16 sm:pb-6"
-          : "pt-16 pb-20 scroll-mt-12 md:pt-20"
+          ? "flex h-full w-full items-start justify-center overflow-y-auto pt-[92px] pb-[24px] md:items-center md:pt-16 md:pb-6"
+          : "pt-[96px] pb-[80px] scroll-mt-12 md:pt-20"
       )}
     >
       {/* Grilla arquitectónica de puntos ultra sutil sobre #06080d */}
@@ -134,11 +134,11 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
         style={contentStyle}
         className={cn(
           "relative z-10 mx-auto w-full max-w-[1300px] px-4 sm:px-6",
-          portalMode && "my-auto will-change-transform"
+          portalMode && "md:my-auto will-change-transform"
         )}
       >
-        {/* Encabezado limpio: únicamente el título principal */}
-        <div className={cn("mx-auto max-w-3xl text-center", portalMode ? "mb-4 sm:mb-7" : "mb-8 sm:mb-10")}>
+        {/* Encabezado limpio: separado claramente del navbar fijo y del recuadro en mobile */}
+        <div className={cn("mx-auto max-w-3xl text-center", portalMode ? "mb-5 sm:mb-7" : "mb-8 sm:mb-10")}>
           <h2 className="text-balance text-2xl font-medium tracking-tight text-white sm:text-4xl md:text-[2.6rem] md:leading-[1.12]">
             Del diagnóstico al crecimiento, sin fricción.
           </h2>
@@ -524,9 +524,9 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
 
               {/* ====== VISTA MOBILE (< md): Grafo Visual en Curva Serpentina (S-Curve) ====== */}
               <div className="flex flex-col md:hidden">
-                <div className="relative mx-auto h-[304px] w-full max-w-[350px]">
+                <div className="relative mx-auto h-[276px] w-full max-w-[350px]">
                   <svg
-                    viewBox="0 0 340 304"
+                    viewBox="0 0 340 276"
                     fill="none"
                     preserveAspectRatio="none"
                     className="pointer-events-none absolute inset-0 size-full"
@@ -536,9 +536,9 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                       <linearGradient
                         id="kwsMobilePathActive"
                         x1="40"
-                        y1="38"
+                        y1="34"
                         x2="300"
-                        y2="296"
+                        y2="270"
                         gradientUnits="userSpaceOnUse"
                       >
                         <stop offset="0%" stopColor="#0A4D8C" />
@@ -569,7 +569,7 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                       {MOBILE_SEGMENTS.map((d, idx) => (
                         <path key={`m-base-${idx}`} d={d} />
                       ))}
-                      <path d="M 170 278 L 170 302" />
+                      <path d="M 170 250 L 170 274" />
                     </g>
 
                     {/* Segmentos iluminados hasta el nodo activo */}
@@ -599,7 +599,7 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                       })}
                       {/* Haz corto vertical desde el nodo central hacia la caja de descripción */}
                       <path
-                        d="M 170 278 L 170 302"
+                        d="M 170 250 L 170 274"
                         stroke="#00B074"
                         strokeWidth="3"
                       />
@@ -632,10 +632,10 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                     )}
 
                     {/* Punto luminoso de conexión sobre la caja de descripción */}
-                    <circle cx="170" cy="300" r="3.5" fill="#00B074" />
+                    <circle cx="170" cy="272" r="3.5" fill="#00B074" />
                     <circle
                       cx="170"
-                      cy="300"
+                      cy="272"
                       r="7"
                       fill="#00B074"
                       fillOpacity="0.22"
