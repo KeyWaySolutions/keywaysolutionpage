@@ -1,63 +1,66 @@
-function Instagram(props: React.ComponentProps<"svg">) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-    </svg>
-  )
-}
+"use client"
 
-const socials = [
-  {
-    label: "Instagram",
-    icon: Instagram,
-    href: "https://www.instagram.com/keyway_solutions?igsh=aXBheWR4N3Q1c3Zy",
-  },
+import { KeyholeIcon } from "@/components/icons/KeyholeIcon"
+
+const FOOTER_LINKS = [
+  { label: "Inicio", href: "#top" },
+  { label: "Proceso", href: "#proceso" },
+  { label: "Soluciones", href: "#soluciones" },
+  { label: "Nosotros", href: "#nosotros" },
 ]
 
 export function Footer() {
+  const handleBackToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }
+
   return (
-    <footer className="border-t border-border/80 bg-background">
-      <div className="mx-auto flex max-w-[1300px] flex-col items-center justify-between gap-6 px-6 py-8 md:flex-row">
-        <div className="flex items-center gap-3">
-          <img
-            src="/kws-icon.png"
-            alt="KWS Logo"
-            className="h-7 w-auto object-contain brightness-110 contrast-105"
-          />
-          <span className="text-base font-medium tracking-tight">
-            KeyWay{" "}
-            <span className="bg-gradient-to-r from-[#1e78c2] via-[#17a3ac] to-[#2bb673] bg-clip-text text-transparent">
-              Solutions
+    <footer className="relative overflow-hidden bg-[#FFFFFF] text-[#0B2545]">
+      {/* Marca de agua monumental tenue asomando desde el borde inferior central */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-x-0 -bottom-[0.26em] flex justify-center overflow-hidden text-[clamp(5.2rem,15vw,10.5rem)] font-bold leading-none tracking-tighter text-[#0B2545]/[0.04]"
+      >
+        KWS
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-6xl px-6">
+        <div className="flex flex-col items-center justify-between gap-5 border-t border-slate-200 py-[28px] md:flex-row md:py-[32px]">
+          {/* Izquierda: Ícono de cerradura KWS + KeyWay Solutions */}
+          <a
+            href="#top"
+            className="group inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074] rounded-md"
+          >
+            <KeyholeIcon className="h-[24px] w-auto transition-transform duration-200 group-hover:scale-105" />
+            <span className="text-sm font-semibold tracking-tight text-[#0B2545]">
+              KeyWay Solutions
             </span>
-          </span>
-        </div>
+          </a>
 
-        <p className="text-center font-mono text-xs text-muted-foreground/70">
-          © {new Date().getFullYear()} KeyWay Solutions. Todos los derechos reservados.
-        </p>
+          {/* Derecha: Enlaces limpios + botón Volver arriba ↑ */}
+          <nav
+            aria-label="Navegación de pie de página"
+            className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-[#0B2545]/75 sm:text-sm"
+          >
+            {FOOTER_LINKS.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className="transition-colors duration-200 hover:text-[#00B074] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074] rounded-sm"
+              >
+                {link.label}
+              </a>
+            ))}
 
-        <div className="flex items-center gap-3">
-          {socials.map((social) => (
-            <a
-              key={social.label}
-              href={social.href}
-              aria-label={social.label}
-              className="flex size-8 items-center justify-center rounded-[4px] border border-border/80 text-muted-foreground transition-all duration-200 hover:border-primary/50 hover:text-primary hover:bg-card/60"
+            <button
+              type="button"
+              onClick={handleBackToTop}
+              className="inline-flex cursor-pointer items-center gap-1 font-medium text-[#0B2545] transition-colors duration-200 hover:text-[#00B074] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074] rounded-sm"
             >
-              <social.icon className="size-4" aria-hidden="true" />
-            </a>
-          ))}
+              <span>Volver arriba</span>
+              <span aria-hidden="true">↑</span>
+            </button>
+          </nav>
         </div>
       </div>
     </footer>
