@@ -14,8 +14,17 @@ import {
 import type { MotionValue } from "framer-motion"
 import { KWS_LOGO_PATH } from "@/components/icons/KWSLogo"
 
+export interface KWSLogoTouchState {
+  targetX: number
+  targetY: number
+  gyroX: number
+  gyroY: number
+  spark: number
+}
+
 export interface KWSLogo3DCanvasProps {
   mouseRef: React.MutableRefObject<{ x: number; y: number }>
+  touchRef?: React.MutableRefObject<KWSLogoTouchState>
   scrollProgress: MotionValue<number>
   reducedMotion: boolean
   isVisible: boolean
@@ -156,16 +165,19 @@ function buildExtrudedKWSGeometry(): THREE.BufferGeometry {
 
 interface KWSGlassRigProps {
   mouseRef: React.MutableRefObject<{ x: number; y: number }>
+  touchRef?: React.MutableRefObject<KWSLogoTouchState>
   scrollProgress: MotionValue<number>
   reducedMotion: boolean
 }
 
-function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigProps) {
+function KWSGlassRig({ mouseRef, touchRef, scrollProgress, reducedMotion }: KWSGlassRigProps) {
   const { camera, size } = useThree()
   const groupRef = useRef<THREE.Group>(null)
   const shadowGroupRef = useRef<THREE.Group>(null)
   const keyholeLightRef = useRef<THREE.PointLight>(null)
+  const specularFlashLightRef = useRef<THREE.PointLight>(null)
   const baseCameraZRef = useRef(13.5)
+  const springStateRef = useRef({ x: 0, y: 0, vx: 0, vy: 0 })
 
   const whiteBg = useMemo(() => new THREE.Color("#ffffff"), [])
   const geometry = useMemo(() => buildExtrudedKWSGeometry(), [])
@@ -194,12 +206,14 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
     cam.updateProjectionMatrix()
   }, [camera, size.width, size.height])
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const group = groupRef.current
     if (!group) return
 
+    const dt = Math.min(delta, 0.05)
     const t = state.clock.getElapsedTime()
     const progress = THREE.MathUtils.clamp(scrollProgress.get(), 0, 1)
+    const isMobileViewport = size.width < 768
 
     // 0.00 -> 0.12: despeje rápido de ContactShadows para que nunca se crucen con el zoom
     const shadowFade = 1 - THREE.MathUtils.clamp(progress / 0.12, 0, 1)
@@ -209,12 +223,45 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
     const mx = reducedMotion ? 0 : mouseRef.current.x
     const my = reducedMotion ? 0 : mouseRef.current.y
 
-    // Rotación 3D con el cursor: ±0.42 rad en Y (~24° de costado), ±0.20 rad en X (~11° arriba/abajo)
-    const targetRotY = mx * 0.42 * idleInfluence
-    const targetRotX = -my * 0.2 * idleInfluence
+    // En mobile (< md): flotación/inclinación ambiental viva + resorte táctil (swipe/tap) + micro-parallax gyro
+    let touchRotY = 0
+    let touchRotX = 0
+    let ambientRotY = 0
+    let ambientRotX = 0
 
-    group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, targetRotY, 0.1)
-    group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, targetRotX, 0.1)
+    if (isMobileViewport && !reducedMotion) {
+      ambientRotY = Math.sin(t * 0.78) * 0.22
+      ambientRotX = Math.cos(t * 0.58) * 0.09
+
+      const touch = touchRef?.current
+      const spring = springStateRef.current
+      const desiredX = touch ? touch.targetX + touch.gyroX : 0
+      const desiredY = touch ? touch.targetY + touch.gyroY : 0
+
+      // Física de resorte suave de regreso al centro
+      const stiffness = 120
+      const damping = 13
+      spring.vx += ((desiredX - spring.x) * stiffness - spring.vx * damping) * dt
+      spring.vy += ((desiredY - spring.y) * stiffness - spring.vy * damping) * dt
+      spring.x += spring.vx * dt
+      spring.y += spring.vy * dt
+
+      touchRotY = spring.x * 0.56
+      touchRotX = -spring.y * 0.24
+
+      if (touch && touch.spark > 0.005) {
+        touch.spark = THREE.MathUtils.lerp(touch.spark, 0, Math.min(dt * 5.5, 1))
+      } else if (touch) {
+        touch.spark = 0
+      }
+    }
+
+    // Rotación 3D: desktop intacto (mouse), mobile enriquecido con inclinación viva + resorte táctil
+    const targetRotY = (mx * 0.42 + ambientRotY + touchRotY) * idleInfluence
+    const targetRotX = (-my * 0.2 + ambientRotX + touchRotX) * idleInfluence
+
+    group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, targetRotY, isMobileViewport ? 0.16 : 0.1)
+    group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, targetRotX, isMobileViewport ? 0.16 : 0.1)
 
     // 0.05 -> 0.90: curva progresiva equilibrada (potencia 1.45) sincronizada con la apertura del portal
     const expandRaw = THREE.MathUtils.clamp((progress - 0.05) / 0.85, 0, 1)
@@ -222,7 +269,8 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
     const centerAlign = THREE.MathUtils.clamp((progress - 0.02) / 0.2, 0, 1)
 
     const targetScale = reducedMotion ? 1 : 1 + expandCurve * 24
-    const floatY = reducedMotion ? 0 : Math.sin(t * 1.15) * 0.08 * idleInfluence
+    const floatAmp = isMobileViewport ? 0.11 : 0.08
+    const floatY = reducedMotion ? 0 : Math.sin(t * 1.15) * floatAmp * idleInfluence
 
     // Acercamiento progresivo de la cámara en Z en la misma curva equilibrada 1.45
     const baseZ = baseCameraZRef.current
@@ -258,10 +306,15 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
       })
     }
 
-    // Pulso orgánico sutil de la luz esmeralda detrás de la cerradura
+    // Pulso orgánico sutil de la luz esmeralda detrás de la cerradura + destello especular al toque táctil
+    const sparkBoost = touchRef?.current?.spark ?? 0
     if (keyholeLightRef.current) {
       const pulse = reducedMotion ? 0 : Math.sin(t * 1.6) * 1.2
-      keyholeLightRef.current.intensity = (8 + pulse) * Math.max(idleInfluence, 0.15)
+      keyholeLightRef.current.intensity = (8 + pulse + sparkBoost * 7.5) * Math.max(idleInfluence, 0.15)
+    }
+    if (specularFlashLightRef.current) {
+      specularFlashLightRef.current.intensity = sparkBoost * 6.5 * idleInfluence
+      specularFlashLightRef.current.position.x = (touchRef?.current?.targetX ?? 0) * 3.5
     }
   })
 
@@ -298,6 +351,15 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
           distance={5}
           color="#00E59B"
         />
+
+        {/* Destello especular frontal breve al tocar/arrastrar el cristal en mobile */}
+        <pointLight
+          ref={specularFlashLightRef}
+          position={[0, 1.4, 4.5]}
+          intensity={0}
+          distance={12}
+          color="#ccfbf1"
+        />
       </group>
 
       {/* Sombra 3D real proyectada en el plano del suelo (se desvanece al iniciar el zoom) */}
@@ -318,6 +380,7 @@ function KWSGlassRig({ mouseRef, scrollProgress, reducedMotion }: KWSGlassRigPro
 
 export default function KWSLogo3DCanvas({
   mouseRef,
+  touchRef,
   scrollProgress,
   reducedMotion,
   isVisible,
@@ -399,6 +462,7 @@ export default function KWSLogo3DCanvas({
 
       <KWSGlassRig
         mouseRef={mouseRef}
+        touchRef={touchRef}
         scrollProgress={scrollProgress}
         reducedMotion={reducedMotion}
       />

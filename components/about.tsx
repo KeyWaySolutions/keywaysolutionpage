@@ -415,7 +415,7 @@ export function About() {
   return (
     <section
       id="nosotros"
-      className="relative overflow-hidden bg-[#06080d] py-[72px] text-white scroll-mt-4 md:py-[88px]"
+      className="relative overflow-hidden bg-[#06080d] pt-[96px] pb-[64px] text-white scroll-mt-4 md:py-[88px]"
     >
       {/* Grilla de puntos ultra sutil continua con el resto de la web */}
       <div
@@ -432,7 +432,7 @@ export function About() {
       />
 
       {/* Grid 2 columnas encuadrado en un solo viewport de escritorio */}
-      <div className="relative z-10 mx-auto grid max-w-6xl grid-cols-1 items-center gap-[44px] px-6 lg:grid-cols-12 lg:gap-[48px]">
+      <div className="relative z-10 mx-auto grid max-w-6xl grid-cols-1 items-center gap-[28px] px-6 lg:grid-cols-12 lg:gap-[48px]">
         {/* =================================================================
             COLUMNA IZQUIERDA (lg:col-span-5): Título + Fundador Activo + Progreso Mínimo
            ================================================================= */}
@@ -442,14 +442,14 @@ export function About() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.35 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className="mb-[28px] text-4xl font-semibold tracking-tight leading-[1.06] text-white md:mb-[32px] md:text-5xl"
+            className="mb-[20px] text-3xl font-semibold tracking-tight leading-[1.06] text-white sm:text-4xl md:mb-[32px] md:text-5xl"
           >
             <span className="block">Conocé</span>
             <span className="block">quiénes somos.</span>
           </motion.h2>
 
           {/* Bloque del fundador activo (sin mode="wait": transición instantánea sin parpadeo vacío) */}
-          <div className="relative pl-[20px]">
+          <div className="relative pl-[18px] md:pl-[20px]">
             <span
               aria-hidden="true"
               className="absolute inset-y-1 left-0 w-[2px] rounded-full bg-gradient-to-b from-[#34D399] via-[#00B074] to-[#00B074]/25 shadow-[0_0_12px_rgba(0,176,116,0.85)]"
@@ -465,9 +465,9 @@ export function About() {
                 {activeFounder.roleLabel}
               </p>
 
-              {/* Fila Nombre + LinkedIn 100% visible en PC y mobile */}
-              <div className="mt-[10px] flex flex-wrap items-center gap-[12px]">
-                <h3 className="text-2xl font-semibold tracking-tight text-white">
+              {/* Fila Nombre + LinkedIn 100% visible en PC y mobile sin choques con bordes */}
+              <div className="mt-[8px] flex flex-wrap items-center gap-[8px] md:mt-[10px] md:gap-[12px]">
+                <h3 className="text-xl font-semibold tracking-tight text-white md:text-2xl">
                   {activeFounder.name}
                 </h3>
                 <a
@@ -483,14 +483,14 @@ export function About() {
               </div>
 
               {/* Descripción con altura mínima fija para cero saltos */}
-              <p className="mt-[12px] min-h-[78px] text-pretty text-base leading-relaxed text-slate-300">
+              <p className="mt-[10px] min-h-[68px] text-pretty text-sm leading-relaxed text-slate-300 md:mt-[12px] md:min-h-[78px] md:text-base">
                 {activeFounder.bio}
               </p>
             </motion.div>
           </div>
 
           {/* Línea mínima y discreta de progreso debajo de la bio */}
-          <div className="mt-[22px] pl-[20px]">
+          <div className="mt-[16px] pl-[18px] md:mt-[22px] md:pl-[20px]">
             <motion.p
               key={isUnlocked ? "vault-ready" : `progress-${visitedCount}`}
               initial={prefersReducedMotion ? false : { opacity: 0, y: 3 }}
@@ -540,7 +540,7 @@ export function About() {
               onPointerUp={finishDialDrag}
               onPointerCancel={finishDialDrag}
               className={cn(
-                "relative h-[310px] w-[310px] select-none touch-none rounded-full outline-none will-change-transform sm:h-[390px] sm:w-[390px] md:h-[440px] md:w-[440px]",
+                "relative h-[270px] w-[270px] select-none touch-none rounded-full outline-none will-change-transform sm:h-[320px] sm:w-[320px] md:h-[440px] md:w-[440px]",
                 "focus-visible:ring-2 focus-visible:ring-[#00B074] focus-visible:ring-offset-4 focus-visible:ring-offset-[#06080d]",
                 isDraggingDial ? "cursor-grabbing" : "cursor-grab"
               )}
@@ -551,7 +551,7 @@ export function About() {
                 style={{ left: "12.609%", top: "50%" }}
                 className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2"
               >
-                <div className="absolute top-1/2 right-1/2 h-[2px] w-[88px] -translate-y-1/2 sm:w-[132px] md:w-[170px]">
+                <div className="absolute top-1/2 right-1/2 h-[2px] w-[62px] -translate-y-1/2 sm:w-[96px] md:w-[170px]">
                   <div
                     className="absolute inset-0 rounded-full"
                     style={{
@@ -1056,7 +1056,7 @@ export function About() {
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                     aria-label="Abrir bóveda e ir a contacto"
-                    className="group/open pointer-events-auto relative flex h-[126px] w-[126px] cursor-pointer flex-col items-center justify-center rounded-full border border-[#34D399]/70 bg-[radial-gradient(circle_at_50%_38%,rgba(0,176,116,0.34)_0%,rgba(5,32,38,0.92)_68%,rgba(4,16,24,0.98)_100%)] text-center shadow-[0_0_28px_rgba(0,176,116,0.42),inset_0_0_22px_rgba(52,211,153,0.22)] transition-all duration-300 hover:scale-[1.04] hover:border-[#6EE7B7] hover:shadow-[0_0_40px_rgba(0,176,116,0.65),inset_0_0_28px_rgba(110,231,183,0.32)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6EE7B7] sm:h-[156px] sm:w-[156px] md:h-[176px] md:w-[176px]"
+                    className="group/open pointer-events-auto relative flex h-[108px] w-[108px] cursor-pointer flex-col items-center justify-center rounded-full border border-[#34D399]/70 bg-[radial-gradient(circle_at_50%_38%,rgba(0,176,116,0.34)_0%,rgba(5,32,38,0.92)_68%,rgba(4,16,24,0.98)_100%)] text-center shadow-[0_0_28px_rgba(0,176,116,0.42),inset_0_0_22px_rgba(52,211,153,0.22)] transition-all duration-300 hover:scale-[1.04] hover:border-[#6EE7B7] hover:shadow-[0_0_40px_rgba(0,176,116,0.65),inset_0_0_28px_rgba(110,231,183,0.32)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6EE7B7] sm:h-[132px] sm:w-[132px] md:h-[176px] md:w-[176px]"
                   >
                     {/* Anillo pulsante sutil */}
                     {!prefersReducedMotion && (

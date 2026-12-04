@@ -66,6 +66,31 @@ function InlineSelect<T extends string>({
   ariaLabel,
 }: InlineSelectProps<T>) {
   const containerRef = useRef<HTMLSpanElement>(null)
+  const [menuOffsetX, setMenuOffsetX] = useState(0)
+
+  // Garantizar que el desplegable nunca sobresalga de los bordes laterales en pantallas de 360px-390px
+  useEffect(() => {
+    if (!isOpen) return
+    const updatePosition = () => {
+      const el = containerRef.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      const vw = window.innerWidth || 390
+      const margin = 16
+      const menuWidth = Math.min(256, vw - margin * 2)
+      let shift = 0
+      if (rect.left + menuWidth > vw - margin) {
+        shift = vw - margin - menuWidth - rect.left
+      }
+      if (rect.left + shift < margin) {
+        shift = margin - rect.left
+      }
+      setMenuOffsetX(Math.round(shift))
+    }
+    updatePosition()
+    window.addEventListener("resize", updatePosition)
+    return () => window.removeEventListener("resize", updatePosition)
+  }, [isOpen])
 
   useEffect(() => {
     if (!isOpen) return
@@ -126,7 +151,11 @@ function InlineSelect<T extends string>({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.98 }}
             transition={{ duration: 0.16, ease: "easeOut" }}
-            className="absolute top-full left-0 z-40 mt-2 min-w-[235px] rounded-2xl border border-slate-200/90 bg-white p-1.5 text-left shadow-[0_22px_50px_-12px_rgba(11,37,69,0.2)] sm:min-w-[260px]"
+            style={{
+              left: `${menuOffsetX}px`,
+              maxWidth: "calc(100vw - 32px)",
+            }}
+            className="absolute top-full z-40 mt-2 w-[240px] rounded-2xl border border-slate-200/90 bg-white p-1.5 text-left shadow-[0_22px_50px_-12px_rgba(11,37,69,0.2)] sm:w-[256px]"
           >
             {options.map((opt) => {
               const selected = opt === value
@@ -278,9 +307,6 @@ export function Contact() {
     }
   }
 
-  const nameWidthCh = Math.min(Math.max(nombre.length, 9) + 1.5, 22)
-  const emailWidthCh = Math.min(Math.max(email.length, 12) + 1.5, 28)
-
   return (
     <div className="relative bg-[#06080d] pt-2">
       <section
@@ -406,28 +432,35 @@ export function Contact() {
               >
                 <div className="text-2xl font-semibold tracking-tight leading-[1.52] text-[#0B2545] sm:text-3xl sm:leading-[1.48] md:text-[2.6rem] md:leading-[1.45]">
                   <span>Hola KeyWay, soy </span>
-                  <input
-                    id="contacto-nombre"
-                    type="text"
-                    name="name"
-                    autoComplete="name"
-                    value={nombre}
-                    onChange={(e) => {
-                      setNombre(e.target.value)
-                      if (fieldErrors.nombre) {
-                        setFieldErrors((prev) => ({ ...prev, nombre: false }))
-                      }
-                    }}
-                    placeholder="tu nombre"
-                    aria-label="Tu nombre"
-                    style={{ width: `${nameWidthCh}ch` }}
-                    className={cn(
-                      "inline-block max-w-full border-b-2 bg-transparent pb-0.5 font-semibold text-[#0B2545] placeholder:font-semibold placeholder:text-slate-400/85 outline-none transition-colors",
-                      fieldErrors.nombre
-                        ? "border-rose-500 focus:border-rose-500"
-                        : "border-slate-300 focus:border-[#00B074]"
-                    )}
-                  />
+                  <span className="inline-grid max-w-full align-baseline">
+                    <span
+                      aria-hidden="true"
+                      className="invisible col-start-1 row-start-1 whitespace-pre border-b-2 border-transparent pb-0.5 pr-1 font-semibold"
+                    >
+                      {nombre || "tu nombre"}
+                    </span>
+                    <input
+                      id="contacto-nombre"
+                      type="text"
+                      name="name"
+                      autoComplete="name"
+                      value={nombre}
+                      onChange={(e) => {
+                        setNombre(e.target.value)
+                        if (fieldErrors.nombre) {
+                          setFieldErrors((prev) => ({ ...prev, nombre: false }))
+                        }
+                      }}
+                      placeholder="tu nombre"
+                      aria-label="Tu nombre"
+                      className={cn(
+                        "col-start-1 row-start-1 w-full min-w-[1px] border-b-2 bg-transparent pb-0.5 font-semibold text-[#0B2545] placeholder:font-semibold placeholder:text-slate-400/85 outline-none transition-colors",
+                        fieldErrors.nombre
+                          ? "border-rose-500 focus:border-rose-500"
+                          : "border-slate-300 focus:border-[#00B074]"
+                      )}
+                    />
+                  </span>
                   <span> y quiero impulsar mi negocio con </span>
                   <InlineSelect
                     value={servicio}
@@ -459,28 +492,35 @@ export function Contact() {
                     ariaLabel="Seleccionar objetivo"
                   />
                   <span>. Pueden escribirme a </span>
-                  <input
-                    id="contacto-email"
-                    type="email"
-                    name="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value)
-                      if (fieldErrors.email) {
-                        setFieldErrors((prev) => ({ ...prev, email: false }))
-                      }
-                    }}
-                    placeholder="tu@email.com"
-                    aria-label="Tu correo electrónico"
-                    style={{ width: `${emailWidthCh}ch` }}
-                    className={cn(
-                      "inline-block max-w-full border-b-2 bg-transparent pb-0.5 font-semibold text-[#0B2545] placeholder:font-semibold placeholder:text-slate-400/85 outline-none transition-colors",
-                      fieldErrors.email
-                        ? "border-rose-500 focus:border-rose-500"
-                        : "border-slate-300 focus:border-[#00B074]"
-                    )}
-                  />
+                  <span className="inline-grid max-w-full align-baseline">
+                    <span
+                      aria-hidden="true"
+                      className="invisible col-start-1 row-start-1 whitespace-pre border-b-2 border-transparent pb-0.5 pr-1 font-semibold"
+                    >
+                      {email || "tu@email.com"}
+                    </span>
+                    <input
+                      id="contacto-email"
+                      type="email"
+                      name="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value)
+                        if (fieldErrors.email) {
+                          setFieldErrors((prev) => ({ ...prev, email: false }))
+                        }
+                      }}
+                      placeholder="tu@email.com"
+                      aria-label="Tu correo electrónico"
+                      className={cn(
+                        "col-start-1 row-start-1 w-full min-w-[1px] border-b-2 bg-transparent pb-0.5 font-semibold text-[#0B2545] placeholder:font-semibold placeholder:text-slate-400/85 outline-none transition-colors",
+                        fieldErrors.email
+                          ? "border-rose-500 focus:border-rose-500"
+                          : "border-slate-300 focus:border-[#00B074]"
+                      )}
+                    />
+                  </span>
                   <span>.</span>
                 </div>
 

@@ -67,6 +67,22 @@ const PROCESS_STAGES: [
 const NODE_X_PERCENTS = [10, 30, 50, 70, 90]
 const NODE_X_COORDS = [96, 288, 480, 672, 864]
 
+// Coordenadas calibradas del grafo serpentino (S-Curve) para mobile sobre viewBox 340x304
+const MOBILE_NODES = [
+  { x: 88, y: 38 },
+  { x: 252, y: 38 },
+  { x: 252, y: 140 },
+  { x: 88, y: 140 },
+  { x: 170, y: 232 },
+] as const
+
+const MOBILE_SEGMENTS = [
+  "M 88 38 L 252 38",
+  "M 252 38 C 322 38, 322 140, 252 140",
+  "M 252 140 L 88 140",
+  "M 88 140 C 18 140, 18 232, 170 232",
+] as const
+
 interface ServicesProps {
   portalMode?: boolean
   contentStyle?: MotionStyle
@@ -506,84 +522,203 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                 </div>
               </div>
 
-              {/* ====== VISTA MOBILE (< md): Flujo Vertical Limpio + Único Globo Descriptivo ====== */}
-              <div className="flex flex-col gap-3 md:hidden">
-                <div className="relative pl-1">
-                  {PROCESS_STAGES.map((stage, idx) => {
-                    const Icon = stage.icon
-                    const isCurrent = idx === activeNodeIdx
-                    const isPassed = idx < activeNodeIdx
-                    const isLast = idx === PROCESS_STAGES.length - 1
+              {/* ====== VISTA MOBILE (< md): Grafo Visual en Curva Serpentina (S-Curve) ====== */}
+              <div className="flex flex-col md:hidden">
+                <div className="relative mx-auto h-[304px] w-full max-w-[350px]">
+                  <svg
+                    viewBox="0 0 340 304"
+                    fill="none"
+                    preserveAspectRatio="none"
+                    className="pointer-events-none absolute inset-0 size-full"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <linearGradient
+                        id="kwsMobilePathActive"
+                        x1="40"
+                        y1="38"
+                        x2="300"
+                        y2="296"
+                        gradientUnits="userSpaceOnUse"
+                      >
+                        <stop offset="0%" stopColor="#0A4D8C" />
+                        <stop offset="50%" stopColor="#08848A" />
+                        <stop offset="100%" stopColor="#00B074" />
+                      </linearGradient>
+                      <filter
+                        id="kwsMobileGlow"
+                        x="-15%"
+                        y="-15%"
+                        width="130%"
+                        height="130%"
+                      >
+                        <feGaussianBlur stdDeviation="3" result="blur" />
+                        <feMerge>
+                          <feMergeNode in="blur" />
+                          <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                      </filter>
+                    </defs>
 
-                    return (
-                      <div key={`mob-stage-${stage.id}`} className="relative flex items-start gap-3">
-                        {!isLast && (
-                          <div
-                            aria-hidden="true"
-                            className="absolute left-4.5 top-9 bottom-0 w-0.5 -translate-x-1/2 bg-white/10"
-                          >
-                            <div
-                              className="w-full bg-gradient-to-b from-[#0A4D8C] to-[#00B074] transition-all duration-300"
-                              style={{
-                                height: isPassed ? "100%" : isCurrent ? "55%" : "0%",
+                    {/* Pista continua base tenue en curva S */}
+                    <g
+                      stroke="rgba(255,255,255,0.09)"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                    >
+                      {MOBILE_SEGMENTS.map((d, idx) => (
+                        <path key={`m-base-${idx}`} d={d} />
+                      ))}
+                      <path d="M 170 278 L 170 302" />
+                    </g>
+
+                    {/* Segmentos iluminados hasta el nodo activo */}
+                    <g
+                      stroke="url(#kwsMobilePathActive)"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                      filter="url(#kwsMobileGlow)"
+                    >
+                      {MOBILE_SEGMENTS.map((d, idx) => {
+                        const isLit = activeNodeIdx > idx
+                        return (
+                          <motion.path
+                            key={`m-active-${idx}`}
+                            d={d}
+                            initial={false}
+                            animate={{
+                              pathLength: isLit ? 1 : 0,
+                              opacity: isLit ? 1 : 0,
+                            }}
+                            transition={{
+                              duration: prefersReducedMotion ? 0 : 0.38,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                          />
+                        )
+                      })}
+                      {/* Haz corto vertical desde el nodo central hacia la caja de descripción */}
+                      <path
+                        d="M 170 278 L 170 302"
+                        stroke="#00B074"
+                        strokeWidth="3"
+                      />
+                    </g>
+
+                    {/* Pulsos luminosos viajeros en #00B074 sobre los tramos activos */}
+                    {!prefersReducedMotion && (
+                      <g
+                        stroke="#a7f3d0"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                      >
+                        {MOBILE_SEGMENTS.map((d, idx) =>
+                          activeNodeIdx > idx ? (
+                            <motion.path
+                              key={`m-pulse-${idx}`}
+                              d={d}
+                              strokeDasharray="16 180"
+                              animate={{ strokeDashoffset: [196, 0] }}
+                              transition={{
+                                duration: 1.8,
+                                ease: "linear",
+                                repeat: Infinity,
+                                delay: idx * 0.25,
                               }}
                             />
-                          </div>
+                          ) : null
                         )}
+                      </g>
+                    )}
 
-                        <button
-                          type="button"
-                          onClick={() => handleNodeSelect(idx)}
+                    {/* Punto luminoso de conexión sobre la caja de descripción */}
+                    <circle cx="170" cy="300" r="3.5" fill="#00B074" />
+                    <circle
+                      cx="170"
+                      cy="300"
+                      r="7"
+                      fill="#00B074"
+                      fillOpacity="0.22"
+                    />
+                  </svg>
+
+                  {/* 5 Nodos táctiles (min 48x48px) dispuestos en 3 niveles de curva S */}
+                  {PROCESS_STAGES.map((stage, idx) => {
+                    const Icon = stage.icon
+                    const pos = MOBILE_NODES[idx]
+                    const isCurrent = idx === activeNodeIdx
+                    const isPassed = idx < activeNodeIdx
+
+                    return (
+                      <button
+                        key={`mob-node-${stage.id}`}
+                        type="button"
+                        onClick={() => handleNodeSelect(idx)}
+                        style={{
+                          left: `${(pos.x / 340) * 100}%`,
+                          top: `${pos.y - 24}px`,
+                        }}
+                        aria-label={`Paso 0${stage.id}: ${stage.label}`}
+                        aria-pressed={isCurrent}
+                        className="group absolute z-20 flex w-[112px] -translate-x-1/2 cursor-pointer flex-col items-center text-center focus:outline-none"
+                      >
+                        <div
                           className={cn(
-                            "relative z-10 flex size-9 shrink-0 items-center justify-center rounded-xl border bg-[#111827] transition-all duration-300",
+                            "relative flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border bg-[#111827] transition-all duration-300",
                             isCurrent
-                              ? "border-[#00B074] text-[#00B074] shadow-[0_0_18px_rgba(0,176,116,0.3)]"
+                              ? "scale-105 border-[#00B074] text-[#00B074] shadow-[0_0_22px_rgba(0,176,116,0.38)]"
                               : isPassed
-                                ? "border-[#00B074]/45 text-emerald-300"
-                                : "border-white/10 text-slate-400"
+                                ? "border-[#00B074]/50 text-emerald-300 shadow-[0_0_10px_rgba(0,176,116,0.14)]"
+                                : "border-white/12 text-slate-400"
                           )}
                         >
-                          <Icon className="size-4" />
-                        </button>
+                          {isCurrent && (
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute -inset-1 rounded-[14px] border border-[#00B074]/35 animate-pulse"
+                            />
+                          )}
+                          <Icon className="h-[20px] w-[20px]" />
+                        </div>
 
-                        <button
-                          type="button"
-                          onClick={() => handleNodeSelect(idx)}
+                        <span
                           className={cn(
-                            "mb-1.5 flex-1 rounded-xl border px-3 py-2 text-left transition-colors duration-200",
+                            "mt-1.5 text-center text-[11px] font-medium leading-tight transition-colors duration-200",
                             isCurrent
-                              ? "border-[#00B074]/45 bg-[#111827]/95"
-                              : "border-white/10 bg-[#0F1624]/60"
+                              ? "text-white"
+                              : isPassed
+                                ? "text-slate-200"
+                                : "text-slate-400"
                           )}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className={cn("text-xs font-medium", isCurrent ? "text-white" : "text-slate-300")}>
-                              {stage.label}
-                            </span>
-                            <span className="font-mono text-[10px] text-[#00B074]">
-                              0{idx + 1}
-                            </span>
-                          </div>
-                        </button>
-                      </div>
+                          {stage.label}
+                        </span>
+                      </button>
                     )
                   })}
                 </div>
 
-                {/* Único Globo Descriptivo Mobile */}
-                <div className="rounded-xl border border-[#00B074]/30 bg-[#0F1624] p-3.5">
-                  <div className="mb-1 flex items-center gap-2">
-                    <span className="font-mono text-xs font-medium text-[#00B074]">
-                      0{activeStage.id}
-                    </span>
-                    <span className="text-white/20">·</span>
-                    <h3 className="text-sm font-medium text-white">
-                      {activeStage.label}
-                    </h3>
-                  </div>
-                  <p className="text-xs leading-relaxed text-slate-300">
-                    {activeStage.description}
-                  </p>
+                {/* Caja de descripción compacta con altura fija (cero saltos al tocar cada nodo) */}
+                <div className="relative z-20 -mt-0.5 flex min-h-[126px] flex-col justify-center rounded-xl border border-[#00B074]/30 bg-[#0F1624]/95 px-4 py-3.5 text-center shadow-[0_12px_32px_rgba(0,0,0,0.45),0_0_20px_rgba(0,176,116,0.08)]">
+                  <motion.div
+                    key={`mob-desc-${activeStage.id}`}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.18, ease: "easeOut" }}
+                  >
+                    <div className="mb-1.5 flex items-center justify-center gap-1.5">
+                      <span className="font-mono text-xs font-medium text-[#00B074]">
+                        0{activeStage.id}
+                      </span>
+                      <span className="text-white/20">·</span>
+                      <h3 className="text-sm font-medium text-white">
+                        {activeStage.label}
+                      </h3>
+                    </div>
+                    <p className="text-xs leading-relaxed text-slate-300">
+                      {activeStage.description}
+                    </p>
+                  </motion.div>
                 </div>
               </div>
             </div>

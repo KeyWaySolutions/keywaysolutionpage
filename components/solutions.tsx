@@ -176,7 +176,7 @@ const SYSTEMS_OPTIONS: SolutionOption[] = [
 
 function WebMicroVisual({ activeId }: { activeId: string }) {
   return (
-    <div className="relative flex min-h-[215px] w-full flex-col justify-center overflow-hidden rounded-xl border border-slate-200/90 bg-[#F8FAFC] p-4 sm:p-5">
+    <div className="relative flex min-h-[148px] w-full flex-col justify-center overflow-hidden rounded-xl border border-slate-200/90 bg-[#F8FAFC] p-3.5 sm:p-5 md:min-h-[215px]">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(15,23,42,0.05)_1px,transparent_1px)] [background-size:16px_16px]"
@@ -358,7 +358,7 @@ function AiChatWorkspace({ activeId }: { activeId: "agentes" | "flujos" }) {
     mode.questions.find((q) => q.id === selectedQuestionId) ?? null
 
   return (
-    <div className="relative flex w-full max-w-2xl flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-[#080C15]/95 p-5 sm:p-6">
+    <div className="relative flex w-full max-w-2xl flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-[#080C15]/95 p-3.5 sm:p-5 md:p-6">
       {/* Sutil halo radial esmeralda detrás del módulo interactivo */}
       <div
         aria-hidden="true"
@@ -366,7 +366,7 @@ function AiChatWorkspace({ activeId }: { activeId: "agentes" | "flujos" }) {
       />
 
       {/* Cabecera limpia del módulo de chat */}
-      <div className="relative z-10 flex items-center justify-between gap-3 border-b border-white/8 pb-3">
+      <div className="relative z-10 flex items-center justify-between gap-3 border-b border-white/8 pb-2.5 md:pb-3">
         <span className="inline-flex items-center gap-2 font-mono text-[11px] font-medium tracking-wide text-[#00B074]">
           <Sparkles className="h-[14px] w-[14px]" aria-hidden="true" />
           <span>{mode.agentName}</span>
@@ -384,7 +384,7 @@ function AiChatWorkspace({ activeId }: { activeId: "agentes" | "flujos" }) {
       </div>
 
       {/* Área de conversación en vivo con altura mínima fija (sin saltos) */}
-      <div className="relative z-10 my-5 flex min-h-[148px] flex-col justify-center gap-3">
+      <div className="relative z-10 my-3.5 flex min-h-[116px] flex-col justify-center gap-2.5 md:my-5 md:min-h-[148px] md:gap-3">
         {activeQuestion && (
           <motion.div
             key={`q-${activeQuestion.id}`}
@@ -457,7 +457,7 @@ function AiChatWorkspace({ activeId }: { activeId: "agentes" | "flujos" }) {
 
 function SystemsMicroVisual({ activeId }: { activeId: string }) {
   return (
-    <div className="relative flex min-h-[215px] w-full flex-col justify-center overflow-hidden rounded-xl border border-[#38BDF8]/15 bg-[#051225]/90 p-4 sm:p-5">
+    <div className="relative flex min-h-[148px] w-full flex-col justify-center overflow-hidden rounded-xl border border-[#38BDF8]/15 bg-[#051225]/90 p-3.5 sm:p-5 md:min-h-[215px]">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[#38BDF8]/10 blur-3xl"
@@ -556,7 +556,6 @@ function SystemsMicroVisual({ activeId }: { activeId: string }) {
 
 export function Solutions() {
   const prefersReducedMotion = Boolean(useReducedMotion())
-  const [isDesktop, setIsDesktop] = useState(false)
   const isDesktopRef = useRef(false)
 
   const [webActive, setWebActive] = useState<string>("landing")
@@ -579,24 +578,24 @@ export function Solutions() {
     const mq = window.matchMedia("(min-width: 768px)")
     const update = () => {
       isDesktopRef.current = mq.matches
-      setIsDesktop(mq.matches)
     }
     update()
     mq.addEventListener("change", update)
     return () => mq.removeEventListener("change", update)
   }, [])
 
-  // Traer cualquier IDE apilado nuevamente al frente al hacer clic en su cabecera
+  // Traer cualquier IDE apilado nuevamente al frente al hacer clic en su cabecera (mobile y desktop)
   const scrollToIdeSlot = (
     anchorRef: React.RefObject<HTMLDivElement | null>,
-    stickyOffsetVh: number
+    stickyOffsetVh: number,
+    mobileStickyOffsetPx: number
   ) => {
     const el = anchorRef.current
     if (!el) return
     const docTop = el.getBoundingClientRect().top + window.scrollY
     const offsetPx = isDesktopRef.current
       ? (window.innerHeight * stickyOffsetVh) / 100
-      : 80
+      : mobileStickyOffsetPx
     window.scrollTo({
       top: Math.max(0, Math.round(docTop - offsetPx)),
       behavior: prefersReducedMotion ? "auto" : "smooth",
@@ -652,9 +651,8 @@ export function Solutions() {
     ([enter, stack]: number[]) => {
       if (prefersReducedMotion) return 1
       const enterScale = 0.95 + Math.min(Math.max(enter, 0), 1) * 0.05
-      const stackScale = isDesktopRef.current
-        ? 1 - Math.min(Math.max(stack, 0), 1) * 0.06
-        : 1
+      const stackFactor = isDesktopRef.current ? 0.06 : 0.05
+      const stackScale = 1 - Math.min(Math.max(stack, 0), 1) * stackFactor
       return enterScale * stackScale
     }
   )
@@ -663,9 +661,7 @@ export function Solutions() {
     ([enter, stack]: number[]) => {
       if (prefersReducedMotion) return 1
       const enterOp = 0.75 + Math.min(Math.max(enter, 0), 1) * 0.25
-      const stackOp = isDesktopRef.current
-        ? 1 - Math.min(Math.max(stack, 0), 1) * 0.14
-        : 1
+      const stackOp = 1 - Math.min(Math.max(stack, 0), 1) * 0.14
       return enterOp * stackOp
     }
   )
@@ -675,12 +671,16 @@ export function Solutions() {
     prefersReducedMotion ? [1, 1] : [0.15, 1]
   )
 
-  // Cuando IDE 03 sube sobre IDE 02, IDE 02 se achica suavemente (1 -> 0.94) y se atenúa apenas
+  // Cuando IDE 03 sube sobre IDE 02, IDE 02 se achica suavemente (1 -> 0.95 mobile / 0.94 desktop)
   const { scrollYProgress: card3Progress } = useScroll({
     target: card3Ref,
     offset: ["start 85%", "start 19%"],
   })
-  const ide2Scale = useTransform(card3Progress, [0, 1], [1, 0.94])
+  const ide2Scale = useTransform(card3Progress, (v) => {
+    if (prefersReducedMotion) return 1
+    const factor = isDesktopRef.current ? 0.06 : 0.05
+    return 1 - Math.min(Math.max(v, 0), 1) * factor
+  })
   const ide2Opacity = useTransform(card3Progress, [0, 1], [1, 0.88])
 
   const selectedWeb = WEB_OPTIONS.find((o) => o.id === webActive) ?? WEB_OPTIONS[0]
@@ -706,11 +706,11 @@ export function Solutions() {
     }
   }
 
-  const enableStackTransform = isDesktop && !prefersReducedMotion
+  const enableStackTransform = !prefersReducedMotion
 
   return (
     <section
-      className="relative overflow-x-clip bg-[linear-gradient(to_bottom,transparent_0%,rgba(6,8,13,0.9)_180px,#06080d_320px,#06080d_100%)] pt-0 pb-36 text-white md:pb-48"
+      className="relative overflow-x-clip bg-[linear-gradient(to_bottom,transparent_0%,rgba(6,8,13,0.9)_180px,#06080d_320px,#06080d_100%)] pt-0 pb-[96px] text-white md:pb-48"
     >
       {/* Grilla de puntos muy sutil difuminada desde arriba (cero frontera recta) */}
       <div
@@ -781,13 +781,13 @@ export function Solutions() {
           </div>
         </div>
 
-        {/* 2. Contenedor de las 3 Ventanas IDE Apilables (Sticky Stacking Cards en Desktop) */}
+        {/* 2. Contenedor de las 3 Ventanas IDE Apilables (Sticky Stacking Cards en Mobile y Desktop) */}
         <div className="flex flex-col">
           {/* =================================================================
               IDE 01 — SOLUCIONES WEB (Tema Light Architectural: Blanco Puro)
              ================================================================= */}
           <div ref={slot1AnchorRef} aria-hidden="true" className="h-0 w-full" />
-          <div ref={card1Ref} className="relative z-10 md:sticky md:top-[11vh]">
+          <div ref={card1Ref} className="sticky top-[72px] z-10 md:top-[11vh]">
             <motion.div
               aria-hidden="true"
               style={{ opacity: ide1HaloOpacity }}
@@ -805,9 +805,9 @@ export function Solutions() {
               {/* Barra superior clicable para traer ventana al frente */}
               <button
                 type="button"
-                onClick={() => scrollToIdeSlot(slot1AnchorRef, 11)}
+                onClick={() => scrollToIdeSlot(slot1AnchorRef, 11, 72)}
                 title="Enfocar 01 // Soluciones Web"
-                className="group/bar flex w-full cursor-pointer items-center justify-between border-b border-slate-200 bg-[#F8FAFC] px-5 py-3 text-left transition-colors hover:border-slate-300 hover:bg-slate-100/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#00B074]"
+                className="group/bar flex w-full cursor-pointer items-center justify-between border-b border-slate-200 bg-[#F8FAFC] px-4 py-2.5 text-left transition-colors hover:border-slate-300 hover:bg-slate-100/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#00B074] md:px-5 md:py-3"
               >
                 <div className="flex items-center gap-1.5">
                   <span className="size-2.5 rounded-full bg-slate-300 transition-colors group-hover/bar:bg-slate-400" />
@@ -823,9 +823,9 @@ export function Solutions() {
               </button>
 
               {/* Layout interno en 2 columnas */}
-              <div className="flex flex-1 flex-col md:flex-row">
-                {/* Sidebar izquierda compacta (colores unificados #0B2545 + acento #00B074) */}
-                <aside className="flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-slate-200 bg-[#F8FAFC] p-3 md:w-[220px] md:flex-col md:gap-1.5 md:border-b-0 md:border-r md:p-4">
+              <div className="flex flex-1 flex-col bg-white md:flex-row">
+                {/* Sidebar izquierda compacta (no-scrollbar elimina la franja oscura nativa en mobile) */}
+                <aside className="no-scrollbar flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-slate-200 bg-[#F8FAFC] px-3 py-2.5 md:w-[220px] md:flex-col md:gap-1.5 md:border-b-0 md:border-r md:p-4">
                   {WEB_OPTIONS.map((opt) => {
                     const isActive = opt.id === webActive
                     return (
@@ -834,7 +834,7 @@ export function Solutions() {
                         type="button"
                         onClick={() => setWebActive(opt.id)}
                         className={cn(
-                          "relative shrink-0 rounded-lg border px-3 py-2 text-left text-xs transition-all duration-200 cursor-pointer md:w-full md:rounded-md md:py-2.5",
+                          "relative shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition-all duration-200 cursor-pointer md:w-full md:rounded-md md:px-3 md:py-2.5 md:text-xs",
                           isActive
                             ? "border-[#00B074]/25 bg-[#00B074]/[0.08] font-semibold text-[#0B2545] md:rounded-l-none md:border-l-[3px] md:border-l-[#00B074]"
                             : "border-transparent font-medium text-slate-500 hover:bg-slate-100/80 hover:text-[#0B2545]"
@@ -847,7 +847,7 @@ export function Solutions() {
                 </aside>
 
                 {/* Área principal derecha (entrada rápida y directa sin parpadeo vacío) */}
-                <div className="grid flex-1 grid-cols-1 items-center gap-6 p-6 md:p-8 lg:grid-cols-12 lg:gap-8">
+                <div className="grid flex-1 grid-cols-1 items-center gap-4 bg-white p-4 md:gap-6 md:p-8 lg:grid-cols-12 lg:gap-8">
                   <div className="lg:col-span-6">
                     <motion.div
                       key={selectedWeb.id}
@@ -855,20 +855,20 @@ export function Solutions() {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.18, ease: "easeOut" }}
                     >
-                      <h3 className="text-xl font-semibold tracking-tight text-[#0B2545] sm:text-2xl">
+                      <h3 className="text-lg font-semibold tracking-tight text-[#0B2545] sm:text-2xl">
                         {selectedWeb.title}
                       </h3>
-                      <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600 md:mt-2.5 md:text-sm">
                         {selectedWeb.description}
                       </p>
 
-                      <ul className="mt-5 space-y-2.5">
+                      <ul className="mt-3 space-y-1.5 md:mt-5 md:space-y-2.5">
                         {selectedWeb.points.map((point) => (
                           <li
                             key={point}
-                            className="flex items-start gap-2.5 text-sm text-slate-700"
+                            className="flex items-start gap-2 text-xs text-slate-700 md:gap-2.5 md:text-sm"
                           >
-                            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#00B074]" />
+                            <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#00B074] md:mt-2" />
                             <span>{point}</span>
                           </li>
                         ))}
@@ -879,7 +879,7 @@ export function Solutions() {
                         onClick={(e) =>
                           handleConsultSolution(e, selectedWeb.title)
                         }
-                        className="group mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B2545] transition-colors hover:text-[#009964]"
+                        className="group mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B2545] transition-colors hover:text-[#009964] md:mt-6"
                       >
                         <span>Consultar por esta solución</span>
                         <ArrowRight className="size-3.5 text-[#00B074] transition-transform duration-200 group-hover:translate-x-1" />
@@ -898,8 +898,8 @@ export function Solutions() {
           {/* =================================================================
               IDE 02 — AUTOMATIZACIÓN & IA (Tema Dark Obsidian: Alto Contraste)
              ================================================================= */}
-          <div ref={slot2AnchorRef} aria-hidden="true" className="mt-10 h-0 w-full md:mt-32" />
-          <div ref={card2Ref} className="relative z-20 md:sticky md:top-[14vh]">
+          <div ref={slot2AnchorRef} aria-hidden="true" className="mt-[64px] h-0 w-full md:mt-32" />
+          <div ref={card2Ref} className="sticky top-[110px] z-20 md:top-[14vh]">
             <motion.article
               style={
                 enableStackTransform
@@ -915,9 +915,9 @@ export function Solutions() {
               {/* Barra superior clicable para traer ventana al frente */}
               <button
                 type="button"
-                onClick={() => scrollToIdeSlot(slot2AnchorRef, 14)}
+                onClick={() => scrollToIdeSlot(slot2AnchorRef, 14, 110)}
                 title="Enfocar 02 // Automatización & IA"
-                className="group/bar flex w-full cursor-pointer items-center justify-between border-b border-white/10 bg-[#080C15] px-5 py-3 text-left transition-colors hover:border-white/20 hover:bg-[#0D1322] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#00B074]"
+                className="group/bar flex w-full cursor-pointer items-center justify-between border-b border-white/10 bg-[#080C15] px-4 py-2.5 text-left transition-colors hover:border-white/20 hover:bg-[#0D1322] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#00B074] md:px-5 md:py-3"
               >
                 <div className="flex items-center gap-1.5">
                   <span className="size-2.5 rounded-full bg-white/15 transition-colors group-hover/bar:bg-white/30" />
@@ -934,7 +934,7 @@ export function Solutions() {
 
               {/* Layout interno: sidebar izquierda + único módulo interactivo centrado estilo chat */}
               <div className="flex flex-1 flex-col md:flex-row">
-                <aside className="flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 bg-[#080C15] p-3 md:w-[220px] md:flex-col md:gap-1.5 md:border-b-0 md:border-r md:p-4">
+                <aside className="no-scrollbar flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 bg-[#080C15] px-3 py-2.5 md:w-[220px] md:flex-col md:gap-1.5 md:border-b-0 md:border-r md:p-4">
                   {AI_SIDEBAR_ITEMS.map((opt) => {
                     const isActive = opt.id === aiActive
                     return (
@@ -943,7 +943,7 @@ export function Solutions() {
                         type="button"
                         onClick={() => setAiActive(opt.id)}
                         className={cn(
-                          "relative shrink-0 rounded-lg px-3 py-2 text-left text-xs font-medium transition-all duration-200 cursor-pointer md:w-full md:rounded-md md:py-2.5",
+                          "relative shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-all duration-200 cursor-pointer md:w-full md:rounded-md md:px-3 md:py-2.5 md:text-xs",
                           isActive
                             ? "bg-white/[0.06] text-white md:border-l-[3px] md:border-l-[#00B074] md:rounded-l-none"
                             : "text-slate-400 hover:bg-white/[0.03] hover:text-slate-200"
@@ -955,7 +955,7 @@ export function Solutions() {
                   })}
                 </aside>
 
-                <div className="flex flex-1 items-center justify-center p-5 md:p-8">
+                <div className="flex flex-1 items-center justify-center p-4 md:p-8">
                   <AiChatWorkspace activeId={aiActive} />
                 </div>
               </div>
@@ -965,15 +965,15 @@ export function Solutions() {
           {/* =================================================================
               IDE 03 — SISTEMAS A MEDIDA (Tema Deep Sapphire Navy: Corporativo)
              ================================================================= */}
-          <div ref={slot3AnchorRef} aria-hidden="true" className="mt-10 h-0 w-full md:mt-32" />
-          <div ref={card3Ref} className="relative z-30 md:sticky md:top-[17vh]">
+          <div ref={slot3AnchorRef} aria-hidden="true" className="mt-[64px] h-0 w-full md:mt-32" />
+          <div ref={card3Ref} className="sticky top-[148px] z-30 md:top-[17vh]">
             <article className="flex flex-col overflow-hidden rounded-2xl border border-[#38BDF8]/15 bg-gradient-to-br from-[#081F3D] to-[#061428] text-white shadow-[0_30px_90px_rgba(0,0,0,0.7)] md:min-h-[450px]">
               {/* Barra superior clicable para traer ventana al frente */}
               <button
                 type="button"
-                onClick={() => scrollToIdeSlot(slot3AnchorRef, 17)}
+                onClick={() => scrollToIdeSlot(slot3AnchorRef, 17, 148)}
                 title="Enfocar 03 // Sistemas a Medida"
-                className="group/bar flex w-full cursor-pointer items-center justify-between border-b border-[#38BDF8]/15 bg-[#06162C]/80 px-5 py-3 text-left transition-colors hover:border-[#38BDF8]/30 hover:bg-[#081D3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#00B074]"
+                className="group/bar flex w-full cursor-pointer items-center justify-between border-b border-[#38BDF8]/15 bg-[#06162C]/80 px-4 py-2.5 text-left transition-colors hover:border-[#38BDF8]/30 hover:bg-[#081D3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#00B074] md:px-5 md:py-3"
               >
                 <div className="flex items-center gap-1.5">
                   <span className="size-2.5 rounded-full bg-sky-300/25 transition-colors group-hover/bar:bg-sky-300/45" />
@@ -990,7 +990,7 @@ export function Solutions() {
 
               {/* Layout interno en 2 columnas */}
               <div className="flex flex-1 flex-col md:flex-row">
-                <aside className="flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-[#38BDF8]/15 bg-[#06162C]/80 p-3 md:w-[220px] md:flex-col md:gap-1.5 md:border-b-0 md:border-r md:p-4">
+                <aside className="no-scrollbar flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-[#38BDF8]/15 bg-[#06162C]/80 px-3 py-2.5 md:w-[220px] md:flex-col md:gap-1.5 md:border-b-0 md:border-r md:p-4">
                   {SYSTEMS_OPTIONS.map((opt) => {
                     const isActive = opt.id === sysActive
                     return (
@@ -999,7 +999,7 @@ export function Solutions() {
                         type="button"
                         onClick={() => setSysActive(opt.id)}
                         className={cn(
-                          "relative shrink-0 rounded-lg px-3 py-2 text-left text-xs font-medium transition-all duration-200 cursor-pointer md:w-full md:rounded-md md:py-2.5",
+                          "relative shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-all duration-200 cursor-pointer md:w-full md:rounded-md md:px-3 md:py-2.5 md:text-xs",
                           isActive
                             ? "bg-white/[0.08] text-white md:border-l-[3px] md:border-l-[#00B074] md:rounded-l-none"
                             : "text-slate-300/75 hover:bg-white/[0.04] hover:text-white"
@@ -1011,7 +1011,7 @@ export function Solutions() {
                   })}
                 </aside>
 
-                <div className="grid flex-1 grid-cols-1 items-center gap-6 p-6 md:p-8 lg:grid-cols-12 lg:gap-8">
+                <div className="grid flex-1 grid-cols-1 items-center gap-4 p-4 md:gap-6 md:p-8 lg:grid-cols-12 lg:gap-8">
                   <div className="lg:col-span-6">
                     <motion.div
                       key={selectedSys.id}
@@ -1019,20 +1019,20 @@ export function Solutions() {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.18, ease: "easeOut" }}
                     >
-                      <h3 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
+                      <h3 className="text-lg font-semibold tracking-tight text-white sm:text-2xl">
                         {selectedSys.title}
                       </h3>
-                      <p className="mt-2.5 text-sm leading-relaxed text-slate-300">
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-300 md:mt-2.5 md:text-sm">
                         {selectedSys.description}
                       </p>
 
-                      <ul className="mt-5 space-y-2.5">
+                      <ul className="mt-3 space-y-1.5 md:mt-5 md:space-y-2.5">
                         {selectedSys.points.map((point) => (
                           <li
                             key={point}
-                            className="flex items-start gap-2.5 text-sm text-slate-200"
+                            className="flex items-start gap-2 text-xs text-slate-200 md:gap-2.5 md:text-sm"
                           >
-                            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#00B074]" />
+                            <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#00B074] md:mt-2" />
                             <span>{point}</span>
                           </li>
                         ))}
@@ -1043,7 +1043,7 @@ export function Solutions() {
                         onClick={(e) =>
                           handleConsultSolution(e, selectedSys.title)
                         }
-                        className="group mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-white transition-colors hover:text-[#00B074]"
+                        className="group mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-white transition-colors hover:text-[#00B074] md:mt-6"
                       >
                         <span>Consultar por esta solución</span>
                         <ArrowRight className="size-3.5 text-[#00B074] transition-transform duration-200 group-hover:translate-x-1" />
