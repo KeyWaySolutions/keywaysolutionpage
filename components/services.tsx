@@ -1,15 +1,13 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
-import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from "framer-motion"
+import { useState } from "react"
+import { motion, useReducedMotion, type MotionStyle } from "framer-motion"
 import {
   MessageSquare,
   Compass,
   Code2,
   Rocket,
   TrendingUp,
-  Play,
-  Pause,
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -69,104 +67,34 @@ const PROCESS_STAGES: [
 const NODE_X_PERCENTS = [10, 30, 50, 70, 90]
 const NODE_X_COORDS = [96, 288, 480, 672, 864]
 
-function clamp(v: number, min: number, max: number) {
-  return Math.min(Math.max(v, min), max)
-}
-
-function getActiveNodeIndex(progress: number): number {
-  if (progress < 20) return 0
-  if (progress < 40) return 1
-  if (progress < 60) return 2
-  if (progress < 80) return 3
-  return 4
-}
-
 interface ServicesProps {
   portalMode?: boolean
   contentStyle?: MotionStyle
 }
 
 export function Services({ portalMode = false, contentStyle }: ServicesProps = {}) {
-  const sectionRef = useRef<HTMLElement>(null)
   const prefersReducedMotion = Boolean(useReducedMotion())
+  const [activeNodeIdx, setActiveNodeIdx] = useState<number>(0)
 
-  const [progress, setProgress] = useState<number>(10)
-  const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(true)
-  const [isInView, setIsInView] = useState<boolean>(false)
-
-  const activeNodeIdx = getActiveNodeIndex(progress)
   const activeStage = PROCESS_STAGES[activeNodeIdx]
   const activeNodeX = NODE_X_COORDS[activeNodeIdx]
 
-  // Observar visibilidad para activar el auto-play solo cuando la sección está en pantalla
-  useEffect(() => {
-    const el = sectionRef.current
-    if (!el) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setIsInView(entries[0]?.isIntersecting ?? false)
-      },
-      { threshold: 0.15 }
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-
-  // Ciclo suave automático (0 -> 100) mientras el usuario no interactúe con el slider o los nodos
-  useEffect(() => {
-    if (!isAutoPlaying || !isInView || prefersReducedMotion) return
-
-    let rafId = 0
-    let lastTime = performance.now()
-    let holdTimer = 0
-
-    const tick = (now: number) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.05)
-      lastTime = now
-
-      setProgress((prev) => {
-        if (prev >= 100) {
-          holdTimer += dt
-          if (holdTimer >= 1.4) {
-            holdTimer = 0
-            return 0
-          }
-          return 100
-        }
-        return Math.min(prev + dt * 10, 100)
-      })
-
-      rafId = requestAnimationFrame(tick)
-    }
-
-    rafId = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(rafId)
-  }, [isAutoPlaying, isInView, prefersReducedMotion])
-
-  const handleSliderChange = (value: number) => {
-    setIsAutoPlaying(false)
-    setProgress(value)
-  }
-
   const handleNodeSelect = (idx: number) => {
-    setIsAutoPlaying(false)
-    const centers = [10, 30, 50, 70, 95]
-    setProgress(centers[idx] ?? 50)
+    setActiveNodeIdx(idx)
   }
 
-  // Progreso normalizado (0..1) por cada segmento entre los 5 nodos horizontales
-  const seg12 = clamp(progress / 25, 0, 1)
-  const seg23 = clamp((progress - 22) / 26, 0, 1)
-  const seg34 = clamp((progress - 48) / 25, 0, 1)
-  const seg45 = clamp((progress - 72) / 24, 0, 1)
+  // Segmentos horizontales iluminados hasta el nodo activo
+  const seg12 = activeNodeIdx >= 1 ? 1 : 0
+  const seg23 = activeNodeIdx >= 2 ? 1 : 0
+  const seg34 = activeNodeIdx >= 3 ? 1 : 0
+  const seg45 = activeNodeIdx >= 4 ? 1 : 0
 
-  // Curva Bézier dinámica que nace limpia debajo del título del nodo activo (sin subtítulos) hacia el globo central
+  // Curva Bézier dinámica que nace limpia debajo del título del nodo activo hacia el globo central
   const activeConnectorPath = `M ${activeNodeX} 122 C ${activeNodeX} 154, 480 148, 480 176`
 
   return (
     <section
       id={portalMode ? undefined : "proceso"}
-      ref={sectionRef}
       className={cn(
         "relative overflow-hidden bg-[#06080d] text-white",
         portalMode
@@ -352,8 +280,8 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
               </span>
             </div>
 
-            {/* Lienzo principal balanceado para entrar en una sola pantalla de escritorio */}
-            <div className="relative px-4 pt-4 pb-5 sm:px-6 sm:pt-6 sm:pb-6">
+            {/* Lienzo principal balanceado sin barra inferior */}
+            <div className="relative px-4 pt-5 pb-7 sm:px-6 sm:pt-7 sm:pb-9">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,176,116,0.08)_0%,rgba(0,56,101,0.08)_50%,transparent_75%)] blur-2xl"
@@ -501,7 +429,7 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                     <circle cx="480" cy="178" r="7.5" fill="#00B074" fillOpacity="0.22" />
                   </svg>
 
-                  {/* 5 Nodos Horizontales Clicables (ícono + título limpio, centrados en y = 54px -> top-[26px]) */}
+                  {/* 5 Nodos Horizontales Clicables y con Hover (ícono + título limpio, centrados en y = 54px -> top-[26px]) */}
                   {PROCESS_STAGES.map((stage, idx) => {
                     const Icon = stage.icon
                     const isCurrent = idx === activeNodeIdx
@@ -512,6 +440,8 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                         key={stage.id}
                         type="button"
                         onClick={() => handleNodeSelect(idx)}
+                        onMouseEnter={() => handleNodeSelect(idx)}
+                        onFocus={() => handleNodeSelect(idx)}
                         style={{ left: `${NODE_X_PERCENTS[idx]}%` }}
                         className="group absolute top-[26px] z-20 flex w-[144px] -translate-x-1/2 flex-col items-center text-center focus:outline-none cursor-pointer"
                       >
@@ -553,29 +483,26 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
 
                 {/* Único Globo Descriptivo Limpio conectado dinámicamente al paso activo */}
                 <div className="relative z-20 mx-auto -mt-1 max-w-2xl rounded-xl border border-[#00B074]/30 bg-[#0F1624]/95 px-6 py-5 shadow-[0_14px_40px_rgba(0,0,0,0.45),0_0_24px_rgba(0,176,116,0.08)]">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeStage.id}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.2, ease: "easeOut" }}
-                      className="text-center"
-                    >
-                      <div className="mb-2 flex items-center justify-center gap-2">
-                        <span className="font-mono text-xs font-medium text-[#00B074]">
-                          0{activeStage.id}
-                        </span>
-                        <span className="text-white/20">·</span>
-                        <h3 className="text-base font-medium tracking-tight text-white">
-                          {activeStage.label}
-                        </h3>
-                      </div>
-                      <p className="text-sm leading-relaxed text-slate-300">
-                        {activeStage.description}
-                      </p>
-                    </motion.div>
-                  </AnimatePresence>
+                  <motion.div
+                    key={activeStage.id}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.18, ease: "easeOut" }}
+                    className="text-center"
+                  >
+                    <div className="mb-2 flex items-center justify-center gap-2">
+                      <span className="font-mono text-xs font-medium text-[#00B074]">
+                        0{activeStage.id}
+                      </span>
+                      <span className="text-white/20">·</span>
+                      <h3 className="text-base font-medium tracking-tight text-white">
+                        {activeStage.label}
+                      </h3>
+                    </div>
+                    <p className="text-sm leading-relaxed text-slate-300">
+                      {activeStage.description}
+                    </p>
+                  </motion.div>
                 </div>
               </div>
 
@@ -657,58 +584,6 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                   <p className="text-xs leading-relaxed text-slate-300">
                     {activeStage.description}
                   </p>
-                </div>
-              </div>
-
-              {/* Slider Interactivo Real en Píldora Flotante */}
-              <div className="mt-4 sm:mt-5 flex justify-center">
-                <div className="w-full max-w-[360px] rounded-full border border-white/10 bg-[#0F1624] px-5 py-3 shadow-xl">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="flex-1 text-center font-mono text-[11px] text-slate-300">
-                      ← Desliza para recorrer el proceso →
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setIsAutoPlaying((v) => !v)}
-                      aria-label={isAutoPlaying ? "Pausar recorrido automático" : "Reanudar recorrido automático"}
-                      title={isAutoPlaying ? "Pausar recorrido" : "Reanudar recorrido"}
-                      className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-400 transition-colors hover:border-[#00B074]/50 hover:text-[#00B074] cursor-pointer"
-                    >
-                      {isAutoPlaying ? <Pause className="size-2.5" /> : <Play className="size-2.5" />}
-                    </button>
-                  </div>
-
-                  {/* Barra customizada en degradado #003865 -> #00B074 + manejador circular con halo esmeralda */}
-                  <div className="relative flex h-5 items-center">
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#003865] via-[#067a7e] to-[#00B074]"
-                        style={{ width: `${progress}%` }}
-                      />
-                    </div>
-
-                    <div
-                      aria-hidden="true"
-                      style={{ left: `${progress}%` }}
-                      className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
-                    >
-                      <span className="flex size-4 items-center justify-center rounded-full border-2 border-[#00B074] bg-white shadow-[0_0_14px_rgba(0,176,116,0.85)]">
-                        <span className="size-1.5 rounded-full bg-[#00B074]" />
-                      </span>
-                    </div>
-
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={1}
-                      value={Math.round(progress)}
-                      aria-label="Recorrer las 5 etapas del proceso de trabajo"
-                      onPointerDown={() => setIsAutoPlaying(false)}
-                      onChange={(e) => handleSliderChange(Number(e.target.value))}
-                      className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
-                    />
-                  </div>
                 </div>
               </div>
             </div>

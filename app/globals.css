@@ -186,5 +186,25 @@
   }
   html {
     @apply font-sans scroll-smooth;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.28) #06080d;
+  }
+
+  html::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  html::-webkit-scrollbar-track {
+    background: #06080d;
+  }
+
+  html::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.28);
+    border-radius: 9999px;
+    border: 2px solid #06080d;
+  }
+
+  html::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 176, 116, 0.55);
   }
 }
