@@ -67,20 +67,20 @@ const PROCESS_STAGES: [
 const NODE_X_PERCENTS = [10, 30, 50, 70, 90]
 const NODE_X_COORDS = [96, 288, 480, 672, 864]
 
-// Coordenadas calibradas del grafo serpentino (S-Curve) para mobile sobre viewBox 340x276
+// Coordenadas calibradas del grafo serpentino (S-Curve) para mobile sobre viewBox 340x244
 const MOBILE_NODES = [
-  { x: 88, y: 34 },
-  { x: 252, y: 34 },
-  { x: 252, y: 124 },
-  { x: 88, y: 124 },
-  { x: 170, y: 206 },
+  { x: 82, y: 26 },
+  { x: 238, y: 26 },
+  { x: 238, y: 106 },
+  { x: 102, y: 106 },
+  { x: 170, y: 182 },
 ] as const
 
 const MOBILE_SEGMENTS = [
-  "M 88 34 L 252 34",
-  "M 252 34 C 322 34, 322 124, 252 124",
-  "M 252 124 L 88 124",
-  "M 88 124 C 18 124, 18 206, 170 206",
+  "M 82 26 L 238 26",
+  "M 238 26 C 324 26, 324 106, 238 106",
+  "M 238 106 L 102 106",
+  "M 102 106 C 14 106, 14 182, 170 182",
 ] as const
 
 interface ServicesProps {
@@ -114,32 +114,38 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
       className={cn(
         "relative overflow-hidden bg-[#06080d] text-white",
         portalMode
-          ? "flex h-full w-full items-start justify-center overflow-y-auto pt-[92px] pb-[24px] md:items-center md:pt-16 md:pb-6"
+          ? "flex h-full w-full items-start justify-center overflow-y-auto pt-[84px] pb-[24px] md:items-center md:pt-16 md:pb-6"
           : "pt-[96px] pb-[80px] scroll-mt-12 md:pt-20"
       )}
     >
       {/* Grilla arquitectónica de puntos ultra sutil sobre #06080d */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.035)_1px,transparent_1px)] [background-size:24px_24px]"
+        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(rgba(255,255,255,0.035)_1px,transparent_1px)] [background-size:24px_24px]"
       />
 
       {/* Glow ambiental profundo en azul marino y verde esmeralda */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[500px] w-[860px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,56,101,0.18)_0%,rgba(0,176,116,0.06)_45%,transparent_75%)] blur-[80px]"
+        className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[500px] w-[860px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,56,101,0.18)_0%,rgba(0,176,116,0.06)_45%,transparent_75%)] blur-[80px]"
+      />
+
+      {/* Difuminado inferior únicamente sobre el fondo decorativo en desktop (z-10, siempre debajo de la tarjeta z-20) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 hidden h-32 bg-gradient-to-t from-[#06080d] to-transparent md:block"
       />
 
       <motion.div
         style={contentStyle}
         className={cn(
-          "relative z-10 mx-auto w-full max-w-[1300px] px-4 sm:px-6",
+          "relative z-20 mx-auto w-full max-w-[1300px] px-4 sm:px-6",
           portalMode && "md:my-auto will-change-transform"
         )}
       >
         {/* Encabezado limpio: separado claramente del navbar fijo y del recuadro en mobile */}
-        <div className={cn("mx-auto max-w-3xl text-center", portalMode ? "mb-5 sm:mb-7" : "mb-8 sm:mb-10")}>
-          <h2 className="text-balance text-2xl font-medium tracking-tight text-white sm:text-4xl md:text-[2.6rem] md:leading-[1.12]">
+        <div className={cn("mx-auto max-w-3xl text-center", portalMode ? "mb-3 md:mb-7" : "mb-8 sm:mb-10")}>
+          <h2 className="text-balance text-2xl leading-tight font-medium tracking-tight text-white md:text-[2.6rem] md:leading-[1.12]">
             Del diagnóstico al crecimiento, sin fricción.
           </h2>
         </div>
@@ -290,14 +296,14 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
           {/* Recuadro oscuro principal */}
           <div className="relative z-10 mx-auto max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-[#0B101B]/90 shadow-[0_30px_90px_rgba(0,0,0,0.65)] backdrop-blur-xl">
             {/* Barra superior */}
-            <div className="flex items-center justify-start border-b border-white/10 bg-[#080C15]/80 px-5 py-3.5 sm:px-6">
-              <span className="font-mono text-[11px] tracking-wider text-slate-400 sm:text-xs">
+            <div className="flex items-center justify-start border-b border-white/10 bg-[#080C15]/80 px-4 py-2.5 sm:px-6 md:py-3.5">
+              <span className="font-mono text-[10px] tracking-wider text-slate-400 sm:text-xs">
                 KWS CLIENT PATHWAY // TU CAMINO A LA SOLUCIÓN
               </span>
             </div>
 
             {/* Lienzo principal balanceado sin barra inferior */}
-            <div className="relative px-4 pt-5 pb-7 sm:px-6 sm:pt-7 sm:pb-9">
+            <div className="relative px-3.5 pt-3.5 pb-4 sm:px-6 md:pt-7 md:pb-9">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,176,116,0.08)_0%,rgba(0,56,101,0.08)_50%,transparent_75%)] blur-2xl"
@@ -522,11 +528,11 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                 </div>
               </div>
 
-              {/* ====== VISTA MOBILE (< md): Grafo Visual en Curva Serpentina (S-Curve) ====== */}
+              {/* ====== VISTA MOBILE (< md): Grafo Visual Compacto en Curva Serpentina (S-Curve) ====== */}
               <div className="flex flex-col md:hidden">
-                <div className="relative mx-auto h-[276px] w-full max-w-[350px]">
+                <div className="relative mx-auto h-[244px] w-full max-w-[340px]">
                   <svg
-                    viewBox="0 0 340 276"
+                    viewBox="0 0 340 244"
                     fill="none"
                     preserveAspectRatio="none"
                     className="pointer-events-none absolute inset-0 size-full"
@@ -536,9 +542,9 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                       <linearGradient
                         id="kwsMobilePathActive"
                         x1="40"
-                        y1="34"
+                        y1="26"
                         x2="300"
-                        y2="270"
+                        y2="240"
                         gradientUnits="userSpaceOnUse"
                       >
                         <stop offset="0%" stopColor="#0A4D8C" />
@@ -569,7 +575,7 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                       {MOBILE_SEGMENTS.map((d, idx) => (
                         <path key={`m-base-${idx}`} d={d} />
                       ))}
-                      <path d="M 170 250 L 170 274" />
+                      <path d="M 170 220 L 170 242" />
                     </g>
 
                     {/* Segmentos iluminados hasta el nodo activo */}
@@ -597,9 +603,9 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                           />
                         )
                       })}
-                      {/* Haz corto vertical desde el nodo central hacia la caja de descripción */}
+                      {/* Haz corto vertical (h-6) desde el nodo central hacia la caja de descripción */}
                       <path
-                        d="M 170 250 L 170 274"
+                        d="M 170 220 L 170 242"
                         stroke="#00B074"
                         strokeWidth="3"
                       />
@@ -632,17 +638,17 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                     )}
 
                     {/* Punto luminoso de conexión sobre la caja de descripción */}
-                    <circle cx="170" cy="272" r="3.5" fill="#00B074" />
+                    <circle cx="170" cy="240" r="3.5" fill="#00B074" />
                     <circle
                       cx="170"
-                      cy="272"
+                      cy="240"
                       r="7"
                       fill="#00B074"
                       fillOpacity="0.22"
                     />
                   </svg>
 
-                  {/* 5 Nodos táctiles (min 48x48px) dispuestos en 3 niveles de curva S */}
+                  {/* 5 Nodos táctiles compactos (w-11 h-11) dispuestos en 3 niveles sin chocar con las curvas */}
                   {PROCESS_STAGES.map((stage, idx) => {
                     const Icon = stage.icon
                     const pos = MOBILE_NODES[idx]
@@ -656,17 +662,17 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                         onClick={() => handleNodeSelect(idx)}
                         style={{
                           left: `${(pos.x / 340) * 100}%`,
-                          top: `${pos.y - 24}px`,
+                          top: `${pos.y - 22}px`,
                         }}
                         aria-label={`Paso 0${stage.id}: ${stage.label}`}
                         aria-pressed={isCurrent}
-                        className="group absolute z-20 flex w-[112px] -translate-x-1/2 cursor-pointer flex-col items-center text-center focus:outline-none"
+                        className="group absolute z-20 flex w-[104px] -translate-x-1/2 cursor-pointer flex-col items-center text-center focus:outline-none"
                       >
                         <div
                           className={cn(
-                            "relative flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border bg-[#111827] transition-all duration-300",
+                            "relative flex h-11 w-11 items-center justify-center rounded-xl border bg-[#111827] transition-all duration-300",
                             isCurrent
-                              ? "scale-105 border-[#00B074] text-[#00B074] shadow-[0_0_22px_rgba(0,176,116,0.38)]"
+                              ? "scale-105 border-[#00B074] text-[#00B074] shadow-[0_0_20px_rgba(0,176,116,0.38)]"
                               : isPassed
                                 ? "border-[#00B074]/50 text-emerald-300 shadow-[0_0_10px_rgba(0,176,116,0.14)]"
                                 : "border-white/12 text-slate-400"
@@ -678,12 +684,12 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                               className="pointer-events-none absolute -inset-1 rounded-[14px] border border-[#00B074]/35 animate-pulse"
                             />
                           )}
-                          <Icon className="h-[20px] w-[20px]" />
+                          <Icon className="h-[19px] w-[19px]" />
                         </div>
 
                         <span
                           className={cn(
-                            "mt-1.5 text-center text-[11px] font-medium leading-tight transition-colors duration-200",
+                            "mt-1 max-w-[96px] text-center text-[11px] font-medium leading-tight transition-colors duration-200",
                             isCurrent
                               ? "text-white"
                               : isPassed
@@ -698,15 +704,15 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
                   })}
                 </div>
 
-                {/* Caja de descripción compacta con altura fija (cero saltos al tocar cada nodo) */}
-                <div className="relative z-20 -mt-0.5 flex min-h-[126px] flex-col justify-center rounded-xl border border-[#00B074]/30 bg-[#0F1624]/95 px-4 py-3.5 text-center shadow-[0_12px_32px_rgba(0,0,0,0.45),0_0_20px_rgba(0,176,116,0.08)]">
+                {/* Caja de descripción compacta con altura fija (cero saltos y cero recorte inferior) */}
+                <div className="relative z-20 -mt-0.5 flex min-h-[106px] flex-col justify-center rounded-xl border border-[#00B074]/30 bg-[#0F1624]/95 px-4 py-3.5 text-center shadow-[0_12px_32px_rgba(0,0,0,0.45),0_0_20px_rgba(0,176,116,0.08)]">
                   <motion.div
                     key={`mob-desc-${activeStage.id}`}
                     initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.18, ease: "easeOut" }}
                   >
-                    <div className="mb-1.5 flex items-center justify-center gap-1.5">
+                    <div className="mb-1 flex items-center justify-center gap-1.5">
                       <span className="font-mono text-xs font-medium text-[#00B074]">
                         0{activeStage.id}
                       </span>
@@ -725,11 +731,6 @@ export function Services({ portalMode = false, contentStyle }: ServicesProps = {
           </div>
         </div>
       </motion.div>
-      {/* Difuminado inferior a #06080d puro para eliminar cualquier costura con #soluciones */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-32 bg-gradient-to-t from-[#06080d] to-transparent"
-      />
     </section>
   )
 }
