@@ -18,39 +18,91 @@ interface SolutionOption {
   points: [string, string, string]
 }
 
-interface AiChatPreset {
-  id: "default" | "whatsapp" | "tiempo"
-  chipLabel?: string
-  userMessage: string
-  botReply: string
+interface AiChatQuestion {
+  id: string
+  question: string
+  reply: string
   statusBadge: string
 }
 
-const AI_CHAT_PRESETS: Record<AiChatPreset["id"], AiChatPreset> = {
-  default: {
-    id: "default",
-    userMessage: "¿Tienen disponibilidad para instalar esta semana?",
-    botReply:
-      "Sí, tenemos turno el jueves a las 10:00 hs. ¿Te lo reservo ahora?",
-    statusBadge: "Sincronizado con agenda",
+interface AiChatModeConfig {
+  id: "agentes" | "flujos"
+  label: string
+  agentName: string
+  initialGreeting: string
+  initialStatus: string
+  questions: [AiChatQuestion, AiChatQuestion, AiChatQuestion]
+}
+
+const AI_CHAT_MODES: Record<"agentes" | "flujos", AiChatModeConfig> = {
+  agentes: {
+    id: "agentes",
+    label: "Agentes IA",
+    agentName: "Agente IA · KWS",
+    initialGreeting:
+      "Hola, soy un Agente IA diseñado a medida para tu negocio. Puedo responder consultas, calificar clientes y coordinar turnos usando tu propia información. Tocá una pregunta para ver cómo trabajamos.",
+    initialStatus: "En línea",
+    questions: [
+      {
+        id: "agentes-resolver",
+        question: "¿Qué puede resolver un Agente IA?",
+        reply:
+          "Responde consultas frecuentes, recopila datos clave de cada cliente potencial y coordina turnos o reuniones automáticamente, derivando la conversación a tu equipo cuando requiere atención humana.",
+        statusBadge: "Atención activa",
+      },
+      {
+        id: "agentes-integracion",
+        question: "¿Se integra con WhatsApp y mi web?",
+        reply:
+          "Sí. Lo conectamos directamente a WhatsApp Business, al chat de tu sitio web y a tu CRM o agenda para que todas las conversaciones queden registradas y sincronizadas.",
+        statusBadge: "WhatsApp · Web · CRM",
+      },
+      {
+        id: "agentes-aprende",
+        question: "¿Cómo aprende la información de mi negocio?",
+        reply:
+          "Lo configuramos con tus propios documentos, catálogo, políticas y tono de marca. Solo responde con información validada por tu equipo y se actualiza fácilmente cuando cambian tus servicios.",
+        statusBadge: "Base propia validada",
+      },
+    ],
   },
-  whatsapp: {
-    id: "whatsapp",
-    chipLabel: "¿Se conecta a mi WhatsApp?",
-    userMessage: "¿Se conecta a mi WhatsApp?",
-    botReply:
-      "Sí, lo integramos directo a tu WhatsApp Business y CRM para responder y agendar 24/7.",
-    statusBadge: "WhatsApp + CRM listo",
-  },
-  tiempo: {
-    id: "tiempo",
-    chipLabel: "¿Cuánto tarda un proyecto?",
-    userMessage: "¿Cuánto tarda un proyecto?",
-    botReply:
-      "Definimos etapas cortas con entregas semanales; una primera versión funcional suele salir en 2 a 4 semanas.",
-    statusBadge: "Entregas semanales",
+  flujos: {
+    id: "flujos",
+    label: "Flujos Autónomos",
+    agentName: "Flujos Autónomos · KWS",
+    initialGreeting:
+      "Los flujos autónomos conectan tus herramientas para ejecutar tareas operativas sin intervención manual. Elegí una pregunta para conocer cómo los implementamos.",
+    initialStatus: "Sincronizado",
+    questions: [
+      {
+        id: "flujos-tareas",
+        question: "¿Qué tareas repetitivas pueden automatizar?",
+        reply:
+          "Clasificación de correos y comprobantes, carga automática de pedidos o clientes en planillas y CRM, envío de alertas internas y generación de reportes operativos sin trabajo manual.",
+        statusBadge: "Flujo operativo",
+      },
+      {
+        id: "flujos-herramientas",
+        question: "¿Se conecta con las herramientas que ya usamos?",
+        reply:
+          "Sí. Integramos correo, WhatsApp, CRM, sistemas de facturación, hojas de cálculo y APIs propias para eliminar la doble carga de datos sin obligarte a reemplazar todo tu stack actual.",
+        statusBadge: "Sistemas conectados",
+      },
+      {
+        id: "flujos-equipo",
+        question: "¿Qué cambia en el día a día de mi equipo?",
+        reply:
+          "Tu equipo deja de copiar y pegar información entre plataformas y se enfoca en decisiones y clientes, con menos errores manuales y trazabilidad clara en cada paso.",
+        statusBadge: "Operación ordenada",
+      },
+    ],
   },
 }
+
+const AI_SIDEBAR_ITEMS: Array<{ id: "agentes" | "flujos"; label: string }> = [
+  { id: "agentes", label: "Agentes IA" },
+  { id: "flujos", label: "Flujos Autónomos" },
+]
 
 const WEB_OPTIONS: SolutionOption[] = [
   {
@@ -82,38 +134,11 @@ const WEB_OPTIONS: SolutionOption[] = [
     label: "E-commerce",
     title: "E-commerce",
     description:
-      "Tienda online rápida para vender 24/7 sin fricción en el checkout.",
+      "Tienda online rápida para vender de forma continua sin fricción en el checkout.",
     points: [
       "Catálogo y stock sincronizado",
       "Medios de pago y envíos locales",
       "Panel simple de pedidos",
-    ],
-  },
-]
-
-const AI_OPTIONS: SolutionOption[] = [
-  {
-    id: "agentes",
-    label: "Agentes IA",
-    title: "Agentes IA",
-    description:
-      "Asistentes entrenados con tu negocio que atienden y califican clientes 24/7.",
-    points: [
-      "Conectados a WhatsApp, web y base propia",
-      "Respuestas precisas con tu información",
-      "Derivación inteligente a humanos",
-    ],
-  },
-  {
-    id: "flujos",
-    label: "Flujos Autónomos",
-    title: "Flujos Autónomos",
-    description:
-      "Eliminamos tareas manuales repetitivas conectando las herramientas que ya usás.",
-    points: [
-      "Procesamiento automático de documentos y mails",
-      "Alertas y reportes sin intervención manual",
-      "Ahorro real de horas cada semana",
     ],
   },
 ]
@@ -168,10 +193,10 @@ function WebMicroVisual({ activeId }: { activeId: string }) {
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00B074]/30 bg-[#00B074]/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#008f5d]">
               <span className="size-1.5 rounded-full bg-[#00B074]" />
-              +Velocidad · 99/100
+              Carga optimizada
             </span>
             <span className="font-mono text-[10px] text-slate-400">
-              CONVERSIÓN LIVE
+              EN LÍNEA
             </span>
           </div>
 
@@ -209,7 +234,7 @@ function WebMicroVisual({ activeId }: { activeId: string }) {
 
             <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
               <span className="font-medium text-[#0B2545]">Nueva consulta recibida</span>
-              <span className="font-mono font-semibold text-[#009964]">+3.4x ROAS</span>
+              <span className="font-mono font-semibold text-[#009964]">Sincronizada con CRM</span>
             </div>
           </div>
         </motion.div>
@@ -229,7 +254,7 @@ function WebMicroVisual({ activeId }: { activeId: string }) {
               <span className="h-2 w-6 rounded-full bg-slate-200" />
             </div>
             <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-mono text-[10px] text-[#0B2545]">
-              SEO · B2B Ready
+              SEO · Autoadministrable
             </span>
           </div>
 
@@ -245,12 +270,12 @@ function WebMicroVisual({ activeId }: { activeId: string }) {
             <div className="col-span-5 flex flex-col gap-2">
               <div className="flex-1 rounded-lg border border-slate-200 bg-gradient-to-br from-[#0B2545]/10 to-[#00B074]/15 p-2.5">
                 <span className="font-mono text-[10px] font-semibold text-[#0B2545]">
-                  Autoridad
+                  Identidad propia
                 </span>
                 <div className="mt-2 h-1.5 w-3/4 rounded-full bg-[#00B074]/70" />
               </div>
               <div className="rounded-lg border border-slate-200 bg-white p-2.5">
-                <span className="font-mono text-[10px] text-slate-500">99.9% Uptime</span>
+                <span className="font-mono text-[10px] text-slate-600">En línea · SSL activo</span>
               </div>
             </div>
           </div>
@@ -272,14 +297,14 @@ function WebMicroVisual({ activeId }: { activeId: string }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate text-xs font-semibold text-[#0B2545]">
-                  Orden #KWS-4821
+                  Pedido confirmado
                 </span>
-                <span className="font-mono text-xs font-semibold text-[#0B2545]">
-                  $84.900
+                <span className="font-mono text-[10px] font-medium text-[#008f5d]">
+                  Catálogo activo
                 </span>
               </div>
               <span className="mt-0.5 block text-[11px] text-slate-500">
-                Pago acreditado · Envío automático
+                Pago acreditado · Envío coordinado
               </span>
             </div>
           </div>
@@ -301,10 +326,17 @@ function WebMicroVisual({ activeId }: { activeId: string }) {
   )
 }
 
-function AiMicroVisual({ activeId }: { activeId: string }) {
-  const [chatPresetId, setChatPresetId] = useState<AiChatPreset["id"]>("default")
+function AiChatWorkspace({ activeId }: { activeId: "agentes" | "flujos" }) {
+  const mode = AI_CHAT_MODES[activeId]
+  const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(null)
   const [isTyping, setIsTyping] = useState(false)
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current)
+    setSelectedQuestionId(null)
+    setIsTyping(false)
+  }, [activeId])
 
   useEffect(() => {
     return () => {
@@ -312,150 +344,113 @@ function AiMicroVisual({ activeId }: { activeId: string }) {
     }
   }, [])
 
-  const handleChipClick = (presetId: "whatsapp" | "tiempo") => {
+  const handleQuestionClick = (questionId: string) => {
     if (typingTimerRef.current) clearTimeout(typingTimerRef.current)
-    setChatPresetId(presetId)
+    setSelectedQuestionId(questionId)
     setIsTyping(true)
     typingTimerRef.current = setTimeout(() => {
       setIsTyping(false)
       typingTimerRef.current = null
-    }, 350)
+    }, 300)
   }
 
-  const activeChat = AI_CHAT_PRESETS[chatPresetId]
+  const activeQuestion =
+    mode.questions.find((q) => q.id === selectedQuestionId) ?? null
 
   return (
-    <div className="relative flex h-[258px] w-full flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-[#080C15]/95 p-4 sm:p-5">
-      {/* Sutil halo radial esmeralda detrás de la visualización */}
+    <div className="relative flex w-full max-w-2xl flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-[#080C15]/95 p-5 sm:p-6">
+      {/* Sutil halo radial esmeralda detrás del módulo interactivo */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-40 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#00B074]/15 blur-3xl"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-44 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#00B074]/12 blur-3xl"
       />
 
-      {activeId === "agentes" && (
-        <motion.div
-          key="ai-agentes"
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
-          className="relative z-10 flex h-full flex-col justify-between gap-2.5"
-        >
-          {/* Área de conversación con altura controlada (nunca salta de tamaño) */}
-          <div className="space-y-2">
-            {/* Burbuja 1: Consulta del usuario */}
-            <motion.div
-              key={`user-${activeChat.id}`}
+      {/* Cabecera limpia del módulo de chat */}
+      <div className="relative z-10 flex items-center justify-between gap-3 border-b border-white/8 pb-3">
+        <span className="inline-flex items-center gap-2 font-mono text-[11px] font-medium tracking-wide text-[#00B074]">
+          <Sparkles className="h-[14px] w-[14px]" aria-hidden="true" />
+          <span>{mode.agentName}</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-300/90">
+          <span className="h-[6px] w-[6px] rounded-full bg-[#00B074]" />
+          <span>
+            {isTyping
+              ? "Escribiendo..."
+              : activeQuestion
+                ? activeQuestion.statusBadge
+                : mode.initialStatus}
+          </span>
+        </span>
+      </div>
+
+      {/* Área de conversación en vivo con altura mínima fija (sin saltos) */}
+      <div className="relative z-10 my-5 flex min-h-[148px] flex-col justify-center gap-3">
+        {activeQuestion && (
+          <motion.div
+            key={`q-${activeQuestion.id}`}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16 }}
+            className="ml-auto max-w-[85%] rounded-2xl rounded-tr-xs border border-white/12 bg-white/[0.06] px-4 py-2.5 text-xs text-slate-200 sm:text-sm"
+          >
+            {activeQuestion.question}
+          </motion.div>
+        )}
+
+        <div className="max-w-[92%] rounded-2xl rounded-tl-xs border border-[#00B074]/30 bg-[#00B074]/10 px-4 py-3 text-xs leading-relaxed text-slate-100 sm:text-sm">
+          {isTyping ? (
+            <div
+              className="flex h-6 items-center gap-1.5"
+              aria-label="Escribiendo respuesta"
+            >
+              {[0, 1, 2].map((dot) => (
+                <motion.span
+                  key={dot}
+                  animate={{ opacity: [0.3, 1, 0.3], y: [0, -2.5, 0] }}
+                  transition={{
+                    duration: 0.55,
+                    repeat: Infinity,
+                    delay: dot * 0.12,
+                    ease: "easeInOut",
+                  }}
+                  className="h-[6px] w-[6px] rounded-full bg-[#00B074]"
+                />
+              ))}
+            </div>
+          ) : (
+            <motion.p
+              key={activeQuestion ? `a-${activeQuestion.id}` : `init-${mode.id}`}
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.16 }}
-              className="max-w-[88%] rounded-xl rounded-tl-xs border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-300"
+              transition={{ duration: 0.18, ease: "easeOut" }}
             >
-              {activeChat.userMessage}
-            </motion.div>
+              {activeQuestion ? activeQuestion.reply : mode.initialGreeting}
+            </motion.p>
+          )}
+        </div>
+      </div>
 
-            {/* Burbuja 2: Indicador de escritura (~350ms) o respuesta en vivo del Agente IA */}
-            <div className="ml-auto max-w-[92%] min-h-[72px] rounded-xl rounded-tr-xs border border-[#00B074]/35 bg-[#00B074]/12 px-3 py-2 text-xs text-white">
-              <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[10px] text-[#00B074]">
-                <span className="inline-flex items-center gap-1">
-                  <Sparkles className="size-3" />
-                  <span>Agente KWS</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-emerald-300/90">
-                  <span className="size-1.5 rounded-full bg-[#00B074] animate-pulse" />
-                  <span>{isTyping ? "Escribiendo..." : activeChat.statusBadge}</span>
-                </span>
-              </div>
-
-              {isTyping ? (
-                <div className="flex h-8 items-center gap-1.5 pl-1" aria-label="Escribiendo respuesta">
-                  {[0, 1, 2].map((dot) => (
-                    <motion.span
-                      key={dot}
-                      animate={{ opacity: [0.3, 1, 0.3], y: [0, -2.5, 0] }}
-                      transition={{
-                        duration: 0.55,
-                        repeat: Infinity,
-                        delay: dot * 0.12,
-                        ease: "easeInOut",
-                      }}
-                      className="size-1.5 rounded-full bg-[#00B074]"
-                    />
-                  ))}
-                </div>
-              ) : (
-                <motion.p
-                  key={`reply-${activeChat.id}`}
-                  initial={{ opacity: 0, y: 3 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.18 }}
-                  className="leading-snug text-slate-100"
-                >
-                  {activeChat.botReply}
-                </motion.p>
+      {/* 3 Chips de preguntas clicables */}
+      <div className="relative z-10 flex flex-wrap items-center gap-2 border-t border-white/8 pt-3.5">
+        {mode.questions.map((item) => {
+          const isSelected = selectedQuestionId === item.id
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleQuestionClick(item.id)}
+              className={cn(
+                "cursor-pointer rounded-full border px-3 py-1.5 text-left text-xs transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074]",
+                isSelected
+                  ? "border-[#00B074]/65 bg-[#00B074]/15 text-white"
+                  : "border-white/12 bg-white/[0.03] text-slate-300 hover:border-[#00B074]/50 hover:text-white"
               )}
-            </div>
-          </div>
-
-          {/* 2 Chips interactivos discretos debajo del mini-chat */}
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-white/8 pt-2.5">
-            {(["whatsapp", "tiempo"] as const).map((presetKey) => {
-              const preset = AI_CHAT_PRESETS[presetKey]
-              const isSelected = chatPresetId === presetKey
-              return (
-                <button
-                  key={presetKey}
-                  type="button"
-                  onClick={() => handleChipClick(presetKey)}
-                  className={cn(
-                    "rounded-full border px-2.5 py-1 text-xs transition-colors duration-200 cursor-pointer",
-                    isSelected
-                      ? "border-[#00B074]/60 bg-[#00B074]/12 text-white"
-                      : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-[#00B074]/50 hover:text-white"
-                  )}
-                >
-                  {preset.chipLabel}
-                </button>
-              )
-            })}
-          </div>
-        </motion.div>
-      )}
-
-      {activeId === "flujos" && (
-        <motion.div
-          key="ai-flujos"
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
-          className="relative z-10 my-auto space-y-2.5"
-        >
-          {[
-            { title: "Comprobantes y mails clasificados", meta: "0.4s" },
-            { title: "Datos cargados en CRM automáticamente", meta: "Sync OK" },
-            { title: "Resumen diario enviado a dirección", meta: "Completado" },
-          ].map((task, idx) => (
-            <motion.div
-              key={task.title}
-              initial={{ opacity: 0, x: -6 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: idx * 0.08, duration: 0.2 }}
-              className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2.5"
             >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-[#00B074]/40 bg-[#00B074]/15 text-[#00B074]">
-                  <Check className="size-3" />
-                </span>
-                <span className="truncate text-xs text-slate-200">
-                  {task.title}
-                </span>
-              </div>
-              <span className="shrink-0 font-mono text-[10px] text-[#00B074]">
-                {task.meta}
-              </span>
-            </motion.div>
-          ))}
-        </motion.div>
-      )}
+              {item.question}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -482,12 +477,12 @@ function SystemsMicroVisual({ activeId }: { activeId: string }) {
         >
           <div className="flex items-center justify-between border-b border-white/10 pb-2 font-mono text-[10px] text-sky-300/90">
             <span>PANEL OPERATIVO EN VIVO</span>
-            <span className="text-[#00B074]">● ONLINE</span>
+            <span className="text-[#00B074]">● EN LÍNEA</span>
           </div>
 
           {[
             { area: "Stock Multidepósito", status: "Sincronizado", accent: "emerald" },
-            { area: "Pedidos & Despachos", status: "42 en curso", accent: "sky" },
+            { area: "Pedidos & Despachos", status: "En seguimiento", accent: "sky" },
             { area: "Facturación & Cuentas", status: "Al día", accent: "emerald" },
           ].map((row, idx) => (
             <motion.div
@@ -541,12 +536,12 @@ function SystemsMicroVisual({ activeId }: { activeId: string }) {
 
           <div className="space-y-1.5 rounded-lg border border-white/10 bg-black/25 p-3 font-mono text-[11px]">
             <div className="flex items-center justify-between text-slate-300">
-              <span>POST /sync/facturacion</span>
-              <span className="text-[#00B074]">200 OK</span>
+              <span>Facturación electrónica</span>
+              <span className="text-[#00B074]">Conectado a AFIP</span>
             </div>
             <div className="flex items-center justify-between text-slate-400">
-              <span>POST /webhooks/logistica</span>
-              <span className="text-sky-300">18ms</span>
+              <span>Pagos y logística</span>
+              <span className="text-sky-300">Sincronizado</span>
             </div>
           </div>
         </motion.div>
@@ -565,7 +560,7 @@ export function Solutions() {
   const isDesktopRef = useRef(false)
 
   const [webActive, setWebActive] = useState<string>("landing")
-  const [aiActive, setAiActive] = useState<string>("agentes")
+  const [aiActive, setAiActive] = useState<"agentes" | "flujos">("agentes")
   const [sysActive, setSysActive] = useState<string>("erp-crm")
 
   const bridgeRef = useRef<HTMLDivElement>(null)
@@ -689,19 +684,17 @@ export function Solutions() {
   const ide2Opacity = useTransform(card3Progress, [0, 1], [1, 0.88])
 
   const selectedWeb = WEB_OPTIONS.find((o) => o.id === webActive) ?? WEB_OPTIONS[0]
-  const selectedAi = AI_OPTIONS.find((o) => o.id === aiActive) ?? AI_OPTIONS[0]
   const selectedSys =
     SYSTEMS_OPTIONS.find((o) => o.id === sysActive) ?? SYSTEMS_OPTIONS[0]
 
   const handleConsultSolution = (
     e: React.MouseEvent<HTMLAnchorElement>,
-    service: "Soluciones Web" | "Automatización & IA" | "Sistemas a Medida",
-    subService: string
+    service: string
   ) => {
     e.preventDefault()
     window.dispatchEvent(
       new CustomEvent("kws:select-solution", {
-        detail: { service, subService },
+        detail: { service },
       })
     )
     const contactEl = document.getElementById("contacto")
@@ -884,11 +877,7 @@ export function Solutions() {
                       <a
                         href="#contacto"
                         onClick={(e) =>
-                          handleConsultSolution(
-                            e,
-                            "Soluciones Web",
-                            selectedWeb.title
-                          )
+                          handleConsultSolution(e, selectedWeb.title)
                         }
                         className="group mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B2545] transition-colors hover:text-[#009964]"
                       >
@@ -943,10 +932,10 @@ export function Solutions() {
                 </div>
               </button>
 
-              {/* Layout interno en 2 columnas */}
+              {/* Layout interno: sidebar izquierda + único módulo interactivo centrado estilo chat */}
               <div className="flex flex-1 flex-col md:flex-row">
                 <aside className="flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 bg-[#080C15] p-3 md:w-[220px] md:flex-col md:gap-1.5 md:border-b-0 md:border-r md:p-4">
-                  {AI_OPTIONS.map((opt) => {
+                  {AI_SIDEBAR_ITEMS.map((opt) => {
                     const isActive = opt.id === aiActive
                     return (
                       <button
@@ -966,53 +955,8 @@ export function Solutions() {
                   })}
                 </aside>
 
-                <div className="grid flex-1 grid-cols-1 items-center gap-6 p-6 md:p-8 lg:grid-cols-12 lg:gap-8">
-                  <div className="lg:col-span-6">
-                    <motion.div
-                      key={selectedAi.id}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.18, ease: "easeOut" }}
-                    >
-                      <h3 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
-                        {selectedAi.title}
-                      </h3>
-                      <p className="mt-2.5 text-sm leading-relaxed text-slate-400">
-                        {selectedAi.description}
-                      </p>
-
-                      <ul className="mt-5 space-y-2.5">
-                        {selectedAi.points.map((point) => (
-                          <li
-                            key={point}
-                            className="flex items-start gap-2.5 text-sm text-slate-300"
-                          >
-                            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#00B074]" />
-                            <span>{point}</span>
-                          </li>
-                        ))}
-                      </ul>
-
-                      <a
-                        href="#contacto"
-                        onClick={(e) =>
-                          handleConsultSolution(
-                            e,
-                            "Automatización & IA",
-                            selectedAi.title
-                          )
-                        }
-                        className="group mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-white transition-colors hover:text-[#00B074]"
-                      >
-                        <span>Consultar por esta solución</span>
-                        <ArrowRight className="size-3.5 text-[#00B074] transition-transform duration-200 group-hover:translate-x-1" />
-                      </a>
-                    </motion.div>
-                  </div>
-
-                  <div className="lg:col-span-6">
-                    <AiMicroVisual activeId={selectedAi.id} />
-                  </div>
+                <div className="flex flex-1 items-center justify-center p-5 md:p-8">
+                  <AiChatWorkspace activeId={aiActive} />
                 </div>
               </div>
             </motion.article>
@@ -1097,11 +1041,7 @@ export function Solutions() {
                       <a
                         href="#contacto"
                         onClick={(e) =>
-                          handleConsultSolution(
-                            e,
-                            "Sistemas a Medida",
-                            selectedSys.title
-                          )
+                          handleConsultSolution(e, selectedSys.title)
                         }
                         className="group mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-white transition-colors hover:text-[#00B074]"
                       >

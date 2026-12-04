@@ -2,17 +2,18 @@
 
 import { useEffect, useRef, useState } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
-import { Check, Copy, Loader2, Mail } from "lucide-react"
+import { Check, Loader2 } from "lucide-react"
 import emailjs from "@emailjs/browser"
 import { cn } from "@/lib/utils"
 
-const CONTACT_EMAIL = "contacto@keywaysolutions.com"
-
 const SERVICE_OPTIONS = [
-  "Soluciones Web",
-  "Automatización & IA",
-  "Sistemas a Medida",
-  "una solución a medida",
+  "Landing Pages",
+  "Web Corporativa",
+  "E-commerce",
+  "Agentes IA",
+  "Flujos Autónomos",
+  "ERP / CRM a Medida",
+  "Integraciones & APIs",
 ] as const
 
 type ServiceOption = (typeof SERVICE_OPTIONS)[number]
@@ -28,7 +29,6 @@ type GoalOption = (typeof GOAL_OPTIONS)[number]
 
 interface SelectSolutionDetail {
   service?: string
-  subService?: string
 }
 
 const GRID_COLS = [120, 320, 520, 720, 920, 1120, 1320]
@@ -168,7 +168,7 @@ export function Contact() {
 
   const [nombre, setNombre] = useState("")
   const [email, setEmail] = useState("")
-  const [servicio, setServicio] = useState<ServiceOption>("Automatización & IA")
+  const [servicio, setServicio] = useState<ServiceOption>("Agentes IA")
   const [objetivo, setObjetivo] = useState<GoalOption>("ordenar mi operación")
   const [detalle, setDetalle] = useState("")
   const [openDropdown, setOpenDropdown] = useState<"servicio" | "objetivo" | null>(
@@ -182,35 +182,18 @@ export function Contact() {
     nombre?: boolean
     email?: boolean
   }>({})
-  const [copiedEmail, setCopiedEmail] = useState(false)
 
-  const autoNotePrefixRef = useRef("Interesado/a en: ")
-
-  // Conexión desde los 3 IDEs de #soluciones ("Consultar por esta solución ->")
+  // Conexión desde los botones "Consultar por esta solución ->" de IDE 01 e IDE 03
   useEffect(() => {
     const handleSelectSolution = (event: Event) => {
       const customEvent = event as CustomEvent<SelectSolutionDetail>
       const nextService = customEvent.detail?.service
-      const subService = customEvent.detail?.subService
 
       if (
         nextService &&
         (SERVICE_OPTIONS as readonly string[]).includes(nextService)
       ) {
         setServicio(nextService as ServiceOption)
-      }
-
-      if (subService) {
-        setDetalle((prev) => {
-          const trimmed = prev.trim()
-          if (
-            trimmed.length === 0 ||
-            trimmed.startsWith(autoNotePrefixRef.current)
-          ) {
-            return `${autoNotePrefixRef.current}${subService}`
-          }
-          return prev
-        })
       }
 
       setSent(false)
@@ -221,16 +204,6 @@ export function Contact() {
     return () =>
       window.removeEventListener("kws:select-solution", handleSelectSolution)
   }, [])
-
-  const handleCopyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(CONTACT_EMAIL)
-      setCopiedEmail(true)
-      window.setTimeout(() => setCopiedEmail(false), 2200)
-    } catch {
-      window.location.href = `mailto:${CONTACT_EMAIL}`
-    }
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -298,7 +271,7 @@ export function Contact() {
     } catch (error) {
       console.error("Error al enviar el email:", error)
       setErrorMsg(
-        "No pudimos enviar tu consulta en este momento. Verificá tu conexión o escribinos directamente por correo."
+        "No pudimos enviar tu consulta en este momento. Verificá tu conexión e intentá nuevamente."
       )
     } finally {
       setLoading(false)
@@ -386,20 +359,7 @@ export function Contact() {
         </div>
 
         {/* Contenido editorial centrado */}
-        <div className="relative z-10 mx-auto max-w-4xl px-6 pt-[88px] pb-[64px] md:pt-[112px] md:pb-[76px]">
-          {/* Indicador de estado superior */}
-          <div className="mb-[28px] inline-flex items-center gap-2.5 md:mb-[32px]">
-            <span className="relative flex h-[9px] w-[9px] items-center justify-center">
-              {!prefersReducedMotion && (
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#00B074]/55" />
-              )}
-              <span className="relative inline-flex h-[8px] w-[8px] rounded-full bg-[#00B074]" />
-            </span>
-            <span className="text-[11px] font-medium tracking-[0.16em] text-[#0B2545]/75 uppercase sm:text-xs">
-              DISPONIBLES PARA NUEVOS PROYECTOS
-            </span>
-          </div>
-
+        <div className="relative z-10 mx-auto max-w-4xl px-6 pt-[92px] pb-[68px] md:pt-[118px] md:pb-[80px]">
           <AnimatePresence mode="wait" initial={false}>
             {sent ? (
               /* Pantalla de confirmación animada */
@@ -554,12 +514,12 @@ export function Contact() {
                   )}
                 </AnimatePresence>
 
-                {/* Fila de acción: Botón escultórico izquierda + Correo real derecha */}
-                <div className="mt-[34px] flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between md:mt-[42px]">
+                {/* Fila de acción: Botón limpio y sobrio sin puntos luminosos */}
+                <div className="mt-[34px] flex items-center md:mt-[42px]">
                   <button
                     type="submit"
                     disabled={loading}
-                    className="group relative inline-flex w-fit cursor-pointer items-center justify-center gap-2 rounded-full bg-[#0B2545] px-[32px] py-[16px] text-sm font-medium text-white shadow-[0_14px_30px_-8px_rgba(11,37,69,0.42),0_4px_12px_rgba(0,56,101,0.18)] transition-all duration-200 hover:bg-[#00B074] hover:shadow-[0_16px_34px_-8px_rgba(0,176,116,0.42)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074] focus-visible:ring-offset-2 sm:text-base"
+                    className="inline-flex w-fit cursor-pointer items-center justify-center gap-2 rounded-full bg-[#0B2545] px-[32px] py-[16px] text-sm font-medium text-white shadow-[0_14px_30px_-8px_rgba(11,37,69,0.42),0_4px_12px_rgba(0,56,101,0.18)] transition-all duration-200 hover:bg-[#00B074] hover:shadow-[0_16px_34px_-8px_rgba(0,176,116,0.42)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074] focus-visible:ring-offset-2 sm:text-base"
                   >
                     {loading ? (
                       <>
@@ -572,50 +532,7 @@ export function Contact() {
                     ) : (
                       <span>Enviar consulta</span>
                     )}
-
-                    {/* Micro-punto luminoso verde esmeralda #00B074 en esquina superior derecha (consistente con el Hero) */}
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -top-0.5 right-2 flex h-[11px] w-[11px] items-center justify-center"
-                    >
-                      {!prefersReducedMotion && (
-                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#00B074]/60" />
-                      )}
-                      <span className="relative inline-flex h-[9px] w-[9px] rounded-full bg-[#00B074] shadow-[0_0_10px_#00B074,0_0_4px_#6ee7b7] transition-colors duration-200 group-hover:bg-[#A7F3D0]" />
-                    </span>
                   </button>
-
-                  {/* Correo real del proyecto con clic para copiar + acceso mailto discreto */}
-                  <div className="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={handleCopyEmail}
-                      title="Copiar correo electrónico"
-                      className="group inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[#0B2545]/85 transition-colors hover:text-[#00B074] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074] sm:text-base"
-                    >
-                      <span>{CONTACT_EMAIL}</span>
-                      {copiedEmail ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#00B074]/12 px-2 py-0.5 text-[11px] font-semibold text-[#00B074]">
-                          <Check className="h-[12px] w-[12px]" />
-                          Copiado
-                        </span>
-                      ) : (
-                        <Copy
-                          className="h-[14px] w-[14px] text-slate-400 transition-colors group-hover:text-[#00B074]"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </button>
-
-                    <a
-                      href={`mailto:${CONTACT_EMAIL}`}
-                      aria-label={`Abrir cliente de correo para escribir a ${CONTACT_EMAIL}`}
-                      title="Abrir en tu app de correo"
-                      className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#0B2545] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00B074]"
-                    >
-                      <Mail className="h-[14px] w-[14px]" aria-hidden="true" />
-                    </a>
-                  </div>
                 </div>
               </motion.form>
             )}

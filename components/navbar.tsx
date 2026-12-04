@@ -22,12 +22,8 @@ const socialItems: StaggeredMenuSocialItem[] = [
     link: "https://www.instagram.com/keyway_solutions?igsh=aXBheWR4N3Q1c3Zy",
   },
   {
-    label: "LinkedIn",
-    link: "https://www.linkedin.com",
-  },
-  {
     label: "Email",
-    link: "mailto:contacto@keywaysolutions.com",
+    link: "mailto:keywayscontacto@gmail.com",
   },
 ]
 
@@ -79,7 +75,7 @@ export function Navbar() {
       items={menuItems}
       socialItems={socialItems}
       displaySocials={true}
-      displayItemNumbering={true}
+      displayItemNumbering={false}
       menuButtonColor={darkSurface ? "#FFFFFF" : "#0B2545"}
       openMenuButtonColor="#0B2545"
       changeMenuColorOnOpen={true}
