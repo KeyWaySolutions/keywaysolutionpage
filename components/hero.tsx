@@ -70,6 +70,18 @@ export function Hero() {
   const portalRef = useRef<HTMLDivElement>(null)
   const heroSpanRef = useRef<HTMLDivElement>(null)
   const mouseRef = useRef({ x: 0, y: 0 })
+  const touchRef = useRef({
+    targetX: 0,
+    targetY: 0,
+    gyroX: 0,
+    gyroY: 0,
+    spark: 0,
+  })
+  const touchStartRef = useRef<{ x: number; y: number; active: boolean }>({
+    x: 0,
+    y: 0,
+    active: false,
+  })
   const isSnappingRef = useRef(false)
   const prefersReducedMotion = Boolean(useReducedMotion())
   const [isVisible, setIsVisible] = useState(true)
@@ -160,8 +172,30 @@ export function Hero() {
       mouseRef.current.y = 0
     }
 
+    // Micro-parallax sutil con inclinación del dispositivo si el navegador lo soporta sin pedir permisos intrusivos
+    const handleDeviceOrientation = (e: DeviceOrientationEvent) => {
+      if (window.innerWidth >= 768) return
+      if (typeof e.gamma !== "number" || typeof e.beta !== "number") return
+      const normGamma = Math.min(Math.max(e.gamma / 28, -1), 1)
+      const normBeta = Math.min(Math.max((e.beta - 45) / 35, -1), 1)
+      touchRef.current.gyroX = normGamma * 0.35
+      touchRef.current.gyroY = normBeta * 0.22
+    }
+
+    const canListenOrientation =
+      typeof window !== "undefined" &&
+      typeof DeviceOrientationEvent !== "undefined" &&
+      typeof (
+        DeviceOrientationEvent as unknown as { requestPermission?: unknown }
+      ).requestPermission !== "function"
+
     window.addEventListener("mousemove", handleMouseMove, { passive: true })
     document.addEventListener("mouseleave", handleMouseLeave)
+    if (canListenOrientation) {
+      window.addEventListener("deviceorientation", handleDeviceOrientation, {
+        passive: true,
+      })
+    }
 
     const el = portalRef.current
     let observer: IntersectionObserver | null = null
@@ -178,6 +212,9 @@ export function Hero() {
     return () => {
       window.removeEventListener("mousemove", handleMouseMove)
       document.removeEventListener("mouseleave", handleMouseLeave)
+      if (canListenOrientation) {
+        window.removeEventListener("deviceorientation", handleDeviceOrientation)
+      }
       observer?.disconnect()
     }
   }, [])
@@ -496,10 +533,52 @@ export function Hero() {
             <div className="mt-16 h-[220px] w-[280px] sm:h-[260px] sm:w-[340px] rounded-full bg-[radial-gradient(ellipse_55%_75%_at_50%_28%,rgba(0,229,155,0.34)_0%,rgba(0,176,116,0.16)_45%,transparent_78%)] blur-[26px]" />
           </motion.div>
 
-          {/* 3. Escena 3D a pantalla completa (se pausa cuando el portal #proceso ya está 100% abierto) */}
-          <div className="absolute inset-0 z-20">
+          {/* 3. Escena 3D a pantalla completa (touch-pan-y en mobile para arrastrar/tocar el cristal sin trabar scroll vertical) */}
+          <div
+            className="absolute inset-0 z-20 touch-pan-y"
+            onTouchStart={(e) => {
+              if (e.touches.length !== 1) return
+              const touch = e.touches[0]
+              touchStartRef.current = {
+                x: touch.clientX,
+                y: touch.clientY,
+                active: true,
+              }
+              const w = window.innerWidth || 390
+              const h = window.innerHeight || 800
+              const tapNormX = ((touch.clientX / w) * 2 - 1) * 0.55
+              const tapNormY = ((touch.clientY / h) * 2 - 1) * 0.35
+              touchRef.current.targetX = tapNormX
+              touchRef.current.targetY = tapNormY
+              touchRef.current.spark = 1
+            }}
+            onTouchMove={(e) => {
+              if (!touchStartRef.current.active || e.touches.length !== 1) return
+              const touch = e.touches[0]
+              const dx = touch.clientX - touchStartRef.current.x
+              const dy = touch.clientY - touchStartRef.current.y
+              // Solo inclinar activamente en swipe horizontal para no interferir con scroll vertical
+              if (Math.abs(dx) >= Math.abs(dy) * 0.65) {
+                const span = Math.max((window.innerWidth || 390) * 0.42, 120)
+                touchRef.current.targetX = Math.min(Math.max(dx / span, -1.35), 1.35)
+                touchRef.current.targetY = Math.min(Math.max(dy / span, -0.5), 0.5)
+                touchRef.current.spark = Math.max(touchRef.current.spark, 0.55)
+              }
+            }}
+            onTouchEnd={() => {
+              touchStartRef.current.active = false
+              touchRef.current.targetX = 0
+              touchRef.current.targetY = 0
+            }}
+            onTouchCancel={() => {
+              touchStartRef.current.active = false
+              touchRef.current.targetX = 0
+              touchRef.current.targetY = 0
+            }}
+          >
             <KWSLogo3DCanvas
               mouseRef={mouseRef}
+              touchRef={touchRef}
               scrollProgress={scrollYProgress}
               reducedMotion={prefersReducedMotion}
               isVisible={isVisible && !isPortalOpen}
